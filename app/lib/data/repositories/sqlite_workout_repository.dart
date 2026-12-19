@@ -1,0 +1,279 @@
+import 'package:sqflite/sqflite.dart';
+import 'package:voima/domain/models/template_exercise.dart';
+import 'package:voima/domain/models/workout_session.dart';
+import 'package:voima/domain/models/workout_set.dart';
+import 'package:voima/domain/models/workout_template.dart';
+import 'package:voima/domain/repositories/workout_repository.dart';
+
+/// SQLite implementation of [WorkoutRepository].
+class SqliteWorkoutRepository implements WorkoutRepository {
+  SqliteWorkoutRepository(this._db);
+
+  final Database _db;
+
+  @override
+  Future<List<WorkoutTemplate>> getAllTemplates() async {
+    final rows = await _db.query(
+      'workout_templates',
+      orderBy: 'name COLLATE NOCASE ASC',
+    );
+    return rows.map(_templateFromMap).toList();
+  }
+
+  @override
+  Future<List<TemplateExercise>> getTemplateExercises(int templateId) async {
+    final rows = await _db.query(
+      'template_exercises',
+      where: 'template_id = ?',
+      whereArgs: [templateId],
+      orderBy: 'sort_order ASC',
+    );
+    return rows.map(_templateExerciseFromMap).toList();
+  }
+
+  @override
+  Future<WorkoutTemplate> saveTemplate(
+    WorkoutTemplate template,
+    List<TemplateExercise> exercises,
+  ) async {
+    return _db.transaction((txn) async {
+      final int templateId;
+      if (template.id == null) {
+        templateId = await txn.insert('workout_templates', {
+          'name': template.name.trim(),
+          'notes': template.notes,
+          'created_at': template.createdAt.toUtc().toIso8601String(),
+        });
+      } else {
+        templateId = template.id!;
+        await txn.update(
+          'workout_templates',
+          {
+            'name': template.name.trim(),
+            'notes': template.notes,
+          },
+          where: 'id = ?',
+          whereArgs: [templateId],
+        );
+        await txn.delete(
+          'template_exercises',
+          where: 'template_id = ?',
+          whereArgs: [templateId],
+        );
+      }
+
+      for (var i = 0; i < exercises.length; i++) {
+        final item = exercises[i];
+        await txn.insert('template_exercises', {
+          'template_id': templateId,
+          'exercise_id': item.exerciseId,
+          'sort_order': i,
+          'target_sets': item.targetSets,
+        });
+      }
+
+      return template.copyWith(id: templateId, name: template.name.trim());
+    });
+  }
+
+  @override
+  Future<void> deleteTemplate(int id) async {
+    await _db.delete(
+      'workout_templates',
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
+  @override
+  Future<List<WorkoutSession>> getCompletedSessions() async {
+    final rows = await _db.query(
+      'workout_sessions',
+      where: 'finished_at IS NOT NULL',
+      orderBy: 'started_at DESC',
+    );
+    return rows.map(_sessionFromMap).toList();
+  }
+
+  @override
+  Future<WorkoutSession?> getSessionById(int id) async {
+    final rows = await _db.query(
+      'workout_sessions',
+      where: 'id = ?',
+      whereArgs: [id],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    return _sessionFromMap(rows.first);
+  }
+
+  @override
+  Future<WorkoutSession> createSession(WorkoutSession session) async {
+    final id = await _db.insert('workout_sessions', {
+      'template_id': session.templateId,
+      'name': session.name.trim(),
+      'started_at': session.startedAt.toUtc().toIso8601String(),
+      'finished_at': session.finishedAt?.toUtc().toIso8601String(),
+      'notes': session.notes,
+    });
+    return session.copyWith(id: id, name: session.name.trim());
+  }
+
+  @override
+  Future<void> updateSession(WorkoutSession session) async {
+    await _db.update(
+      'workout_sessions',
+      {
+        'template_id': session.templateId,
+        'name': session.name.trim(),
+        'started_at': session.startedAt.toUtc().toIso8601String(),
+        'finished_at': session.finishedAt?.toUtc().toIso8601String(),
+        'notes': session.notes,
+      },
+      where: 'id = ?',
+      whereArgs: [session.id],
+    );
+  }
+
+  @override
+  Future<void> deleteSession(int id) async {
+    await _db.delete(
+      'workout_sessions',
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
+  @override
+  Future<List<WorkoutSet>> getSetsForSession(int sessionId) async {
+    final rows = await _db.query(
+      'workout_sets',
+      where: 'session_id = ?',
+      whereArgs: [sessionId],
+      orderBy: 'exercise_order ASC, set_number ASC',
+    );
+    return rows.map(_setFromMap).toList();
+  }
+
+  @override
+  Future<WorkoutSet> addSet(WorkoutSet set) async {
+    final id = await _db.insert('workout_sets', {
+      'session_id': set.sessionId,
+      'exercise_id': set.exerciseId,
+      'exercise_order': set.exerciseOrder,
+      'set_number': set.setNumber,
+      'reps': set.reps,
+      'weight_kg': set.weightKg,
+      'performed_at': set.performedAt.toUtc().toIso8601String(),
+    });
+    return set.copyWith(id: id);
+  }
+
+  @override
+  Future<void> updateSet(WorkoutSet set) async {
+    await _db.update(
+      'workout_sets',
+      {
+        'exercise_order': set.exerciseOrder,
+        'set_number': set.setNumber,
+        'reps': set.reps,
+        'weight_kg': set.weightKg,
+        'performed_at': set.performedAt.toUtc().toIso8601String(),
+      },
+      where: 'id = ?',
+      whereArgs: [set.id],
+    );
+  }
+
+  @override
+  Future<void> deleteSet(int id) async {
+    await _db.delete(
+      'workout_sets',
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
+  @override
+  Future<List<WorkoutSet>> getSetsForExercise(int exerciseId) async {
+    final rows = await _db.query(
+      'workout_sets',
+      where: 'exercise_id = ?',
+      whereArgs: [exerciseId],
+      orderBy: 'performed_at ASC, set_number ASC',
+    );
+    return rows.map(_setFromMap).toList();
+  }
+
+  @override
+  Future<List<WorkoutSet>> getLatestSessionSetsForExercise(
+    int exerciseId,
+  ) async {
+    final latestSessionRows = await _db.rawQuery(
+      '''
+      SELECT ws.session_id
+      FROM workout_sets ws
+      INNER JOIN workout_sessions s ON s.id = ws.session_id
+      WHERE ws.exercise_id = ? AND s.finished_at IS NOT NULL
+      ORDER BY s.started_at DESC, ws.performed_at DESC
+      LIMIT 1
+      ''',
+      [exerciseId],
+    );
+
+    if (latestSessionRows.isEmpty) return const [];
+    final latestSessionId = latestSessionRows.first['session_id']! as int;
+
+    final setRows = await _db.query(
+      'workout_sets',
+      where: 'session_id = ? AND exercise_id = ?',
+      whereArgs: [latestSessionId, exerciseId],
+      orderBy: 'set_number ASC',
+    );
+    return setRows.map(_setFromMap).toList();
+  }
+
+  WorkoutTemplate _templateFromMap(Map<String, Object?> row) {
+    return WorkoutTemplate(
+      id: row['id']! as int,
+      name: row['name']! as String,
+      notes: (row['notes'] as String?) ?? '',
+      createdAt: DateTime.parse(row['created_at']! as String),
+    );
+  }
+
+  TemplateExercise _templateExerciseFromMap(Map<String, Object?> row) {
+    return TemplateExercise(
+      id: row['id']! as int,
+      templateId: row['template_id']! as int,
+      exerciseId: row['exercise_id']! as int,
+      sortOrder: row['sort_order']! as int,
+      targetSets: row['target_sets']! as int,
+    );
+  }
+
+  WorkoutSession _sessionFromMap(Map<String, Object?> row) {
+    final finishedAtRaw = row['finished_at'] as String?;
+    return WorkoutSession(
+      id: row['id']! as int,
+      templateId: row['template_id'] as int?,
+      name: row['name']! as String,
+      startedAt: DateTime.parse(row['started_at']! as String),
+      finishedAt: finishedAtRaw != null ? DateTime.parse(finishedAtRaw) : null,
+      notes: (row['notes'] as String?) ?? '',
+    );
+  }
+
+  WorkoutSet _setFromMap(Map<String, Object?> row) {
+    return WorkoutSet(
+      id: row['id']! as int,
+      sessionId: row['session_id']! as int,
+      exerciseId: row['exercise_id']! as int,
+      exerciseOrder: row['exercise_order']! as int,
+      setNumber: row['set_number']! as int,
+      reps: row['reps']! as int,
+      weightKg: (row['weight_kg']! as num).toDouble(),
+      performedAt: DateTime.parse(row['performed_at']! as String),
+    );
+  }
+}

@@ -1,0 +1,19 @@
+# Flutter / Dart build & tool artifacts
+app/.dart_tool/
+app/.flutter-plugins
+app/.flutter-plugins-dependencies
+app/.packages
+app/build/
+app/.pub-cache/
+app/.pub/
+app/coverage/
+
+# Generated localization files (regenerated via flutter gen-l10n)
+# Keep or ignore as preferred; kept tracked here only if needed for CI.
+
+# IDE & OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db

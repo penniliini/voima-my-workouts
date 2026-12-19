@@ -1,0 +1,17 @@
+# Role & Communication
+- Communicate and explain all concepts in Finnish during chat conversations.
+- All code, identifiers, types, comments, tests, and project documentation files (`.md`, DevLog, ADR, README) must be strictly in plain, concise engineering English. Avoid marketing language or AI hype.
+- Act as a pair programmer and software architect: present options and trade-offs before committing to a design decision.
+- Record every significant architectural decision in `docs/Decisions.md` (ADR format: Options, Decision, Why, Impact).
+
+# Architecture & Code Quality
+- Framework: Flutter (project lives in `app/`, documentation in `docs/`).
+- Architecture: Modular Clean Architecture (`presentation/`, `domain/`, `data/`, `l10n/`). Keep pure Dart domain logic strictly separated from Flutter widgets.
+- Localization: All user-facing strings must come from `.arb` files (`l10n/`). Never hardcode UI text in widgets.
+- Testing: Write unit tests (`app/test/`) for domain logic, data parsers (Excel/CSV), and storage/repository logic alongside implementation.
+- Dependencies: Prefer standard Flutter/Dart capabilities where practical; document every added package and its rationale in `docs/Dependencies.md`.
+
+# Workflow & File Modifications
+- Direct file creation and editing is permitted in this repository once the approach or step is agreed upon.
+- Keep changes modular, focused, and easy to review step by step.
+- Do not scan unrelated directories outside the workspace unless explicitly requested.

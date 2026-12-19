@@ -1,0 +1,78 @@
+{
+  "@@locale": "en",
+  "appTitle": "Voima",
+  "navWorkouts": "Workouts",
+  "navHistory": "History",
+  "navBuild": "Build",
+  "navExercises": "Exercises",
+  "workoutsTitle": "Planned Workouts",
+  "workoutsEmptySubtitle": "Start a free workout or create your first training plan.",
+  "historyTitle": "Workout History",
+  "historyEmptySubtitle": "Completed workouts will appear here with date and time.",
+  "builderTitle": "Build Workout",
+  "builderEmptySubtitle": "Combine your exercises into reusable workout templates.",
+  "exercisesTitle": "Exercises",
+  "exercisesEmptySubtitle": "Create your own groups and add exercises to get started.",
+  "allGroups": "All",
+  "ungrouped": "Ungrouped",
+  "addGroup": "New group",
+  "editGroup": "Rename group",
+  "deleteGroup": "Delete group",
+  "deleteGroupConfirm": "Delete group \"{name}\"? Exercises in this group will remain saved as ungrouped.",
+  "@deleteGroupConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "groupNameLabel": "Group name",
+  "groupNameHint": "e.g. Legs, Upper Body, Core",
+  "groupNameRequired": "Please enter a group name.",
+  "groupAlreadyExists": "A group with this name already exists.",
+  "addExercise": "Add exercise",
+  "editExercise": "Edit exercise",
+  "deleteExercise": "Delete exercise",
+  "deleteExerciseConfirm": "Delete \"{name}\"? This also removes its recorded sets from history.",
+  "@deleteExerciseConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "exerciseNameLabel": "Exercise name",
+  "exerciseNameHint": "e.g. Back Squat, Bench Press",
+  "exerciseNameRequired": "Please enter an exercise name.",
+  "exerciseGroupLabel": "Group",
+  "noGroupOption": "No group",
+  "restSecondsLabel": "Rest time (seconds)",
+  "restSecondsHint": "e.g. 90",
+  "restSecondsInvalid": "Enter a valid number of seconds.",
+  "notesLabel": "Notes",
+  "notesHint": "Seat height, grip, technique cues...",
+  "restDurationShort": "{seconds}s rest",
+  "@restDurationShort": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "latestPerformanceLabel": "Latest",
+  "noHistoryYet": "No sets recorded yet",
+  "setsCountSummary": "{count, plural, =1{1 set} other{{count} sets}}",
+  "@setsCountSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "exerciseHistoryTitle": "Exercise History",
+  "progressChartComingSoon": "Progress chart (reps & weight) will appear here once workouts are logged.",
+  "save": "Save",
+  "cancel": "Cancel",
+  "delete": "Delete",
+  "edit": "Edit"
+}

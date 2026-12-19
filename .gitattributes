@@ -1,0 +1,7 @@
+# Mark Flutter platform boilerplate as vendored so GitHub language stats focus on Dart code
+app/android/** linguist-vendored
+app/ios/** linguist-vendored
+app/web/** linguist-vendored
+app/windows/** linguist-vendored
+app/linux/** linguist-vendored
+app/macos/** linguist-vendored

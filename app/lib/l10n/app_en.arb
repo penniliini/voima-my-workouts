@@ -3,22 +3,57 @@
   "appTitle": "Voima",
   "navWorkouts": "Workouts",
   "navHistory": "History",
-  "navBuild": "Build",
+  "navTemplates": "Templates",
   "navExercises": "Exercises",
-  "workoutsTitle": "Planned Workouts",
-  "workoutsEmptySubtitle": "Start a free workout or create your first training plan.",
+  "workoutsTitle": "Workouts",
+  "workoutsEmptySubtitle": "Start a free workout or schedule a workout from your templates.",
   "historyTitle": "Workout History",
   "historyEmptySubtitle": "Completed workouts will appear here with date and time.",
-  "builderTitle": "Build Workout",
-  "builderEmptySubtitle": "Combine your exercises into reusable workout templates.",
+  "templatesTitle": "Workout Templates",
+  "templatesEmptySubtitle": "Create reusable workout programs and reorder them to match your routine.",
+  "addProgram": "Add new program",
+  "editProgram": "Edit program",
+  "deleteProgram": "Delete program",
+  "deleteProgramConfirm": "Delete \"{name}\"? Your completed workout history will not be affected.",
+  "@deleteProgramConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "programNameLabel": "Program name",
+  "programNameHint": "e.g. Leg Day A, Upper Body",
+  "programNameRequired": "Please enter a program name.",
+  "programExercisesLabel": "Exercises",
+  "programExercisesEmpty": "Add exercises to build this workout program.",
+  "pickExercises": "Add exercises",
+  "exercisesCountSummary": "{count, plural, =0{No exercises} =1{1 exercise} other{{count} exercises}}",
+  "@exercisesCountSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "targetSetsShort": "{count} sets",
+  "@targetSetsShort": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dragToReorderHint": "Drag handle to reorder",
   "exercisesTitle": "Exercises",
-  "exercisesEmptySubtitle": "Create your own groups and add exercises to get started.",
-  "allGroups": "All",
+  "exercisesEmptySubtitle": "Add exercises and assign them to your own groups to get started.",
+  "filterByGroup": "Filter by group",
+  "allGroups": "All groups",
   "ungrouped": "Ungrouped",
   "addGroup": "New group",
   "editGroup": "Rename group",
   "deleteGroup": "Delete group",
-  "deleteGroupConfirm": "Delete group \"{name}\"? Exercises in this group will remain saved as ungrouped.",
+  "deleteGroupConfirm": "Delete group \"{name}\"? Exercises will remain saved.",
   "@deleteGroupConfirm": {
     "placeholders": {
       "name": {
@@ -27,7 +62,7 @@
     }
   },
   "groupNameLabel": "Group name",
-  "groupNameHint": "e.g. Legs, Upper Body, Core",
+  "groupNameHint": "e.g. Legs, Upper Body, Warm-up",
   "groupNameRequired": "Please enter a group name.",
   "groupAlreadyExists": "A group with this name already exists.",
   "addExercise": "Add exercise",
@@ -44,21 +79,25 @@
   "exerciseNameLabel": "Exercise name",
   "exerciseNameHint": "e.g. Back Squat, Bench Press",
   "exerciseNameRequired": "Please enter an exercise name.",
-  "exerciseGroupLabel": "Group",
-  "noGroupOption": "No group",
-  "restSecondsLabel": "Rest time (seconds)",
-  "restSecondsHint": "e.g. 90",
-  "restSecondsInvalid": "Enter a valid number of seconds.",
-  "notesLabel": "Notes",
-  "notesHint": "Seat height, grip, technique cues...",
-  "restDurationShort": "{seconds}s rest",
-  "@restDurationShort": {
+  "exerciseGroupsLabel": "Groups",
+  "noGroupsCreatedYet": "No groups yet. Create one to organize exercises.",
+  "restTimeLabel": "Rest time",
+  "restMinutesLabel": "Minutes",
+  "restSecondsShortLabel": "Seconds",
+  "restMinutesInvalid": "Enter 0 or more.",
+  "restSecondsRangeInvalid": "Enter 0–59.",
+  "restMinUnit": "min",
+  "restSecUnit": "s",
+  "restBadge": "{duration} rest",
+  "@restBadge": {
     "placeholders": {
-      "seconds": {
-        "type": "int"
+      "duration": {
+        "type": "String"
       }
     }
   },
+  "notesLabel": "Notes",
+  "notesHint": "Seat height, grip, technique cues...",
   "latestPerformanceLabel": "Latest",
   "noHistoryYet": "No sets recorded yet",
   "setsCountSummary": "{count, plural, =1{1 set} other{{count} sets}}",
@@ -74,5 +113,93 @@
   "save": "Save",
   "cancel": "Cancel",
   "delete": "Delete",
-  "edit": "Edit"
+  "edit": "Edit",
+  "done": "Done",
+  "targetRepsLabel": "Reps",
+  "targetRepsMinHint": "Min",
+  "targetRepsMaxHint": "Max",
+  "lastWorkoutLabel": "Last workout",
+  "noWorkoutsYet": "No completed workouts yet",
+  "activeWorkoutBannerTitle": "Workout in progress",
+  "resumeWorkout": "Resume workout",
+  "startFreeWorkout": "Start free workout",
+  "startFromTemplate": "Start from template",
+  "freeWorkoutDefaultName": "Free Workout",
+  "scheduleWorkout": "Schedule workout",
+  "scheduledWorkoutsTitle": "Planned workouts",
+  "noScheduledWorkouts": "No planned workouts yet. Schedule one from your templates.",
+  "selectProgramLabel": "Program",
+  "plannedDateLabel": "Planned date",
+  "startWorkout": "Start workout",
+  "deleteScheduledWorkout": "Remove planned workout",
+  "deleteScheduledWorkoutConfirm": "Remove \"{name}\" from planned workouts?",
+  "@deleteScheduledWorkoutConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "noTemplatesAvailable": "Create a workout template in the Templates tab first.",
+  "editStartTime": "Edit start time",
+  "startedAtShort": "Started {time}",
+  "@startedAtShort": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "startTimeCannotBeFuture": "Start time cannot be in the future.",
+  "completedExercisesTitle": "Completed",
+  "upcomingExercisesTitle": "Up next",
+  "previousSessionsEmpty": "No previous sessions recorded for this exercise.",
+  "targetPlanBadge": "Plan: {sets} × {reps}",
+  "@targetPlanBadge": {
+    "placeholders": {
+      "sets": {
+        "type": "int"
+      },
+      "reps": {
+        "type": "String"
+      }
+    }
+  },
+  "repsColumnLabel": "Reps",
+  "weightColumnLabel": "Weight (kg)",
+  "addSet": "Add set",
+  "markExerciseDone": "Done with exercise",
+  "addExerciseToWorkout": "Add exercise",
+  "finishWorkout": "Finish workout",
+  "finishWorkoutConfirm": "Finish and save this workout to history?",
+  "discardWorkout": "Discard workout",
+  "discardWorkoutConfirm": "Discard this active workout and all its unsaved sets?",
+  "workoutSummaryTitle": "Workout completed",
+  "workoutDurationMinutes": "Duration: {minutes} min",
+  "@workoutDurationMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "workoutSetsCompleted": "Logged sets: {count}",
+  "@workoutSetsCompleted": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "activeWorkoutEmpty": "Add your first exercise to start logging sets.",
+  "viewHistoryTooltip": "Exercise history",
+  "showMoreHistory": "Show all ({count})",
+  "@showMoreHistory": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "allSessionsTitle": "All sessions"
 }

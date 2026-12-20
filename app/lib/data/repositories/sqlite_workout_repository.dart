@@ -1,4 +1,8 @@
+// SQLite implementation of WorkoutRepository for templates, sessions, and sets.
+// Manages drag-and-drop template ordering, planned/completed sessions, and exercise history.
+
 import 'package:sqflite/sqflite.dart';
+import 'package:voima/domain/models/exercise_session_history.dart';
 import 'package:voima/domain/models/template_exercise.dart';
 import 'package:voima/domain/models/workout_session.dart';
 import 'package:voima/domain/models/workout_set.dart';
@@ -15,7 +19,7 @@ class SqliteWorkoutRepository implements WorkoutRepository {
   Future<List<WorkoutTemplate>> getAllTemplates() async {
     final rows = await _db.query(
       'workout_templates',
-      orderBy: 'name COLLATE NOCASE ASC',
+      orderBy: 'sort_order ASC, id ASC',
     );
     return rows.map(_templateFromMap).toList();
   }
@@ -38,14 +42,22 @@ class SqliteWorkoutRepository implements WorkoutRepository {
   ) async {
     return _db.transaction((txn) async {
       final int templateId;
+      final int sortOrder;
+
       if (template.id == null) {
+        final maxRows = await txn.rawQuery(
+          'SELECT COALESCE(MAX(sort_order), -1) AS max_order FROM workout_templates',
+        );
+        sortOrder = (maxRows.first['max_order']! as int) + 1;
         templateId = await txn.insert('workout_templates', {
           'name': template.name.trim(),
           'notes': template.notes,
+          'sort_order': sortOrder,
           'created_at': template.createdAt.toUtc().toIso8601String(),
         });
       } else {
         templateId = template.id!;
+        sortOrder = template.sortOrder;
         await txn.update(
           'workout_templates',
           {
@@ -69,10 +81,30 @@ class SqliteWorkoutRepository implements WorkoutRepository {
           'exercise_id': item.exerciseId,
           'sort_order': i,
           'target_sets': item.targetSets,
+          'target_reps_min': item.targetRepsMin,
+          'target_reps_max': item.targetRepsMax,
         });
       }
 
-      return template.copyWith(id: templateId, name: template.name.trim());
+      return template.copyWith(
+        id: templateId,
+        name: template.name.trim(),
+        sortOrder: sortOrder,
+      );
+    });
+  }
+
+  @override
+  Future<void> reorderTemplates(List<int> orderedTemplateIds) async {
+    await _db.transaction((txn) async {
+      for (var i = 0; i < orderedTemplateIds.length; i++) {
+        await txn.update(
+          'workout_templates',
+          {'sort_order': i},
+          where: 'id = ?',
+          whereArgs: [orderedTemplateIds[i]],
+        );
+      }
     });
   }
 
@@ -86,13 +118,47 @@ class SqliteWorkoutRepository implements WorkoutRepository {
   }
 
   @override
+  Future<List<WorkoutSession>> getPlannedSessions() async {
+    final rows = await _db.query(
+      'workout_sessions',
+      where: 'started_at IS NULL AND finished_at IS NULL',
+      orderBy: 'planned_for ASC, id ASC',
+    );
+    return rows.map(_sessionFromMap).toList();
+  }
+
+  @override
+  Future<WorkoutSession?> getActiveSession() async {
+    final rows = await _db.query(
+      'workout_sessions',
+      where: 'started_at IS NOT NULL AND finished_at IS NULL',
+      orderBy: 'started_at DESC',
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    return _sessionFromMap(rows.first);
+  }
+
+  @override
   Future<List<WorkoutSession>> getCompletedSessions() async {
     final rows = await _db.query(
       'workout_sessions',
       where: 'finished_at IS NOT NULL',
-      orderBy: 'started_at DESC',
+      orderBy: 'started_at DESC, finished_at DESC',
     );
     return rows.map(_sessionFromMap).toList();
+  }
+
+  @override
+  Future<WorkoutSession?> getLatestCompletedSession() async {
+    final rows = await _db.query(
+      'workout_sessions',
+      where: 'finished_at IS NOT NULL',
+      orderBy: 'started_at DESC, finished_at DESC',
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    return _sessionFromMap(rows.first);
   }
 
   @override
@@ -112,7 +178,8 @@ class SqliteWorkoutRepository implements WorkoutRepository {
     final id = await _db.insert('workout_sessions', {
       'template_id': session.templateId,
       'name': session.name.trim(),
-      'started_at': session.startedAt.toUtc().toIso8601String(),
+      'planned_for': session.plannedFor?.toUtc().toIso8601String(),
+      'started_at': session.startedAt?.toUtc().toIso8601String(),
       'finished_at': session.finishedAt?.toUtc().toIso8601String(),
       'notes': session.notes,
     });
@@ -126,7 +193,8 @@ class SqliteWorkoutRepository implements WorkoutRepository {
       {
         'template_id': session.templateId,
         'name': session.name.trim(),
-        'started_at': session.startedAt.toUtc().toIso8601String(),
+        'planned_for': session.plannedFor?.toUtc().toIso8601String(),
+        'started_at': session.startedAt?.toUtc().toIso8601String(),
         'finished_at': session.finishedAt?.toUtc().toIso8601String(),
         'notes': session.notes,
       },
@@ -209,28 +277,56 @@ class SqliteWorkoutRepository implements WorkoutRepository {
   Future<List<WorkoutSet>> getLatestSessionSetsForExercise(
     int exerciseId,
   ) async {
-    final latestSessionRows = await _db.rawQuery(
+    final recent = await getRecentSessionHistoryForExercise(
+      exerciseId,
+      limit: 1,
+    );
+    return recent.isEmpty ? const [] : recent.first.sets;
+  }
+
+  @override
+  Future<List<ExerciseSessionHistory>> getRecentSessionHistoryForExercise(
+    int exerciseId, {
+    int limit = 2,
+  }) async {
+    final sessionRows = await _db.rawQuery(
       '''
-      SELECT ws.session_id
+      SELECT DISTINCT s.id AS session_id, s.started_at
       FROM workout_sets ws
       INNER JOIN workout_sessions s ON s.id = ws.session_id
       WHERE ws.exercise_id = ? AND s.finished_at IS NOT NULL
-      ORDER BY s.started_at DESC, ws.performed_at DESC
-      LIMIT 1
+      ORDER BY s.started_at DESC
+      LIMIT ?
       ''',
-      [exerciseId],
+      [exerciseId, limit],
     );
 
-    if (latestSessionRows.isEmpty) return const [];
-    final latestSessionId = latestSessionRows.first['session_id']! as int;
+    if (sessionRows.isEmpty) return const [];
 
-    final setRows = await _db.query(
-      'workout_sets',
-      where: 'session_id = ? AND exercise_id = ?',
-      whereArgs: [latestSessionId, exerciseId],
-      orderBy: 'set_number ASC',
-    );
-    return setRows.map(_setFromMap).toList();
+    final result = <ExerciseSessionHistory>[];
+    for (final row in sessionRows) {
+      final sessionId = row['session_id']! as int;
+      final startedAtRaw = row['started_at'] as String?;
+      final setRows = await _db.query(
+        'workout_sets',
+        where: 'session_id = ? AND exercise_id = ?',
+        whereArgs: [sessionId, exerciseId],
+        orderBy: 'set_number ASC',
+      );
+      final sets = setRows.map(_setFromMap).toList();
+      if (sets.isEmpty) continue;
+      final sessionDate = startedAtRaw != null
+          ? DateTime.parse(startedAtRaw)
+          : sets.first.performedAt;
+      result.add(
+        ExerciseSessionHistory(
+          sessionId: sessionId,
+          sessionDate: sessionDate,
+          sets: sets,
+        ),
+      );
+    }
+    return result;
   }
 
   WorkoutTemplate _templateFromMap(Map<String, Object?> row) {
@@ -238,6 +334,7 @@ class SqliteWorkoutRepository implements WorkoutRepository {
       id: row['id']! as int,
       name: row['name']! as String,
       notes: (row['notes'] as String?) ?? '',
+      sortOrder: (row['sort_order'] as int?) ?? 0,
       createdAt: DateTime.parse(row['created_at']! as String),
     );
   }
@@ -249,16 +346,21 @@ class SqliteWorkoutRepository implements WorkoutRepository {
       exerciseId: row['exercise_id']! as int,
       sortOrder: row['sort_order']! as int,
       targetSets: row['target_sets']! as int,
+      targetRepsMin: row['target_reps_min'] as int?,
+      targetRepsMax: row['target_reps_max'] as int?,
     );
   }
 
   WorkoutSession _sessionFromMap(Map<String, Object?> row) {
+    final plannedForRaw = row['planned_for'] as String?;
+    final startedAtRaw = row['started_at'] as String?;
     final finishedAtRaw = row['finished_at'] as String?;
     return WorkoutSession(
       id: row['id']! as int,
       templateId: row['template_id'] as int?,
       name: row['name']! as String,
-      startedAt: DateTime.parse(row['started_at']! as String),
+      plannedFor: plannedForRaw != null ? DateTime.parse(plannedForRaw) : null,
+      startedAt: startedAtRaw != null ? DateTime.parse(startedAtRaw) : null,
       finishedAt: finishedAtRaw != null ? DateTime.parse(finishedAtRaw) : null,
       notes: (row['notes'] as String?) ?? '',
     );

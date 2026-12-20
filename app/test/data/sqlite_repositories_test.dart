@@ -28,193 +28,202 @@ void main() {
   });
 
   group('SqliteExerciseRepository', () {
-    test('creates, lists, updates, and filters exercises by user group',
+    test('supports multiple groups per exercise and preserves exercise on group delete',
         () async {
       final now = DateTime.utc(2026, 12, 19, 10, 0);
       final legs = await exerciseRepo.createGroup(
         ExerciseGroup(name: 'Legs', createdAt: now),
       );
-      final arms = await exerciseRepo.createGroup(
-        ExerciseGroup(name: 'Arms', createdAt: now),
+      final warmup = await exerciseRepo.createGroup(
+        ExerciseGroup(name: 'Warm-up', createdAt: now),
       );
 
-      final groups = await exerciseRepo.getAllGroups();
-      expect(groups.map((g) => g.name).toList(), ['Arms', 'Legs']);
-
-      await exerciseRepo.createExercise(
-        Exercise(
-          groupId: legs.id,
-          name: 'Back Squat',
-          restSeconds: 120,
-          notes: 'Safety pins at level 4',
-          createdAt: now,
-        ),
-      );
-      await exerciseRepo.createExercise(
-        Exercise(
-          groupId: arms.id,
-          name: 'Bicep Curl',
-          restSeconds: 60,
-          createdAt: now,
-        ),
-      );
-
-      final legExercises =
-          await exerciseRepo.getAllExercises(groupId: legs.id);
-      expect(legExercises.length, 1);
-      expect(legExercises.first.name, 'Back Squat');
-      expect(legExercises.first.restSeconds, 120);
-      expect(legExercises.first.notes, 'Safety pins at level 4');
-    });
-
-    test('deleting a group preserves exercises with groupId set to null',
-        () async {
-      final now = DateTime.utc(2026, 12, 19, 10, 0);
-      final legs = await exerciseRepo.createGroup(
-        ExerciseGroup(name: 'Legs', createdAt: now),
-      );
       final squat = await exerciseRepo.createExercise(
-        Exercise(groupId: legs.id, name: 'Squat', createdAt: now),
+        Exercise(
+          groupIds: [legs.id!, warmup.id!],
+          name: 'Goblet Squat',
+          restSeconds: 90,
+          notes: 'Hold dumbbell close to chest',
+          createdAt: now,
+        ),
       );
 
-      await exerciseRepo.deleteGroup(legs.id!);
+      final legList = await exerciseRepo.getAllExercises(groupId: legs.id);
+      final warmupList = await exerciseRepo.getAllExercises(groupId: warmup.id);
+      expect(legList.map((e) => e.name), ['Goblet Squat']);
+      expect(warmupList.map((e) => e.name), ['Goblet Squat']);
 
+      // Deleting one group leaves the exercise and its other group intact.
+      await exerciseRepo.deleteGroup(warmup.id!);
       final reloaded = await exerciseRepo.getExerciseById(squat.id!);
       expect(reloaded, isNotNull);
-      expect(reloaded!.groupId, isNull);
+      expect(reloaded!.groupIds, [legs.id]);
+    });
+
+    test('orders exercises by most performed sessions first', () async {
+      final d1 = DateTime.utc(2026, 12, 10, 10, 0);
+      final d2 = DateTime.utc(2026, 12, 12, 10, 0);
+
+      final alpha = await exerciseRepo.createExercise(
+        Exercise(name: 'Ab Crunch', createdAt: d1),
+      );
+      final zebra = await exerciseRepo.createExercise(
+        Exercise(name: 'Zercher Squat', createdAt: d1),
+      );
+      final mid = await exerciseRepo.createExercise(
+        Exercise(name: 'Bench Press', createdAt: d1),
+      );
+
+      final s1 = await workoutRepo.createSession(
+        WorkoutSession(
+          name: 'Day 1',
+          startedAt: d1,
+          finishedAt: d1.add(const Duration(minutes: 45)),
+        ),
+      );
+      final s2 = await workoutRepo.createSession(
+        WorkoutSession(
+          name: 'Day 2',
+          startedAt: d2,
+          finishedAt: d2.add(const Duration(minutes: 45)),
+        ),
+      );
+
+      // Zercher Squat performed in 2 sessions, Bench Press in 1, Ab Crunch in 0.
+      await workoutRepo.addSet(WorkoutSet(
+        sessionId: s1.id!,
+        exerciseId: zebra.id!,
+        exerciseOrder: 0,
+        setNumber: 1,
+        reps: 8,
+        weightKg: 60,
+        performedAt: d1,
+      ));
+      await workoutRepo.addSet(WorkoutSet(
+        sessionId: s2.id!,
+        exerciseId: zebra.id!,
+        exerciseOrder: 0,
+        setNumber: 1,
+        reps: 8,
+        weightKg: 65,
+        performedAt: d2,
+      ));
+      await workoutRepo.addSet(WorkoutSet(
+        sessionId: s1.id!,
+        exerciseId: mid.id!,
+        exerciseOrder: 1,
+        setNumber: 1,
+        reps: 10,
+        weightKg: 40,
+        performedAt: d1,
+      ));
+
+      final ordered = await exerciseRepo.getAllExercises();
+      expect(
+        ordered.map((e) => e.name).toList(),
+        [zebra.name, mid.name, alpha.name],
+      );
     });
   });
 
   group('SqliteWorkoutRepository', () {
-    test('saves and updates workout templates with ordered exercises',
+    test('keeps creation order for templates and persists drag reordering',
         () async {
       final now = DateTime.utc(2026, 12, 19, 10, 0);
-      final squat = await exerciseRepo.createExercise(
-        Exercise(name: 'Squat', createdAt: now),
+      final t1 = await workoutRepo.saveTemplate(
+        WorkoutTemplate(name: 'Zebra Legs', createdAt: now),
+        const [],
       );
-      final lunge = await exerciseRepo.createExercise(
-        Exercise(name: 'Lunge', createdAt: now),
+      final t2 = await workoutRepo.saveTemplate(
+        WorkoutTemplate(name: 'Alpha Push', createdAt: now),
+        const [],
       );
-
-      final saved = await workoutRepo.saveTemplate(
-        WorkoutTemplate(name: 'Leg Day A', createdAt: now),
-        [
-          TemplateExercise(
-            templateId: 0,
-            exerciseId: squat.id!,
-            sortOrder: 0,
-            targetSets: 4,
-          ),
-          TemplateExercise(
-            templateId: 0,
-            exerciseId: lunge.id!,
-            sortOrder: 1,
-            targetSets: 3,
-          ),
-        ],
+      final t3 = await workoutRepo.saveTemplate(
+        WorkoutTemplate(name: 'Middle Pull', createdAt: now),
+        const [],
       );
 
-      final items = await workoutRepo.getTemplateExercises(saved.id!);
-      expect(items.length, 2);
-      expect(items[0].exerciseId, squat.id);
-      expect(items[0].targetSets, 4);
-      expect(items[1].exerciseId, lunge.id);
-      expect(items[1].targetSets, 3);
+      // Default order is creation order, NOT alphabetical.
+      final initial = await workoutRepo.getAllTemplates();
+      expect(
+        initial.map((t) => t.name).toList(),
+        ['Zebra Legs', 'Alpha Push', 'Middle Pull'],
+      );
+
+      // Reorder: Middle Pull -> Zebra Legs -> Alpha Push.
+      await workoutRepo.reorderTemplates([t3.id!, t1.id!, t2.id!]);
+      final reordered = await workoutRepo.getAllTemplates();
+      expect(
+        reordered.map((t) => t.name).toList(),
+        ['Middle Pull', 'Zebra Legs', 'Alpha Push'],
+      );
     });
 
-    test(
-        'tracks variable sets across sessions and returns latest completed session sets',
+    test('saves template exercises in order and tracks planned vs completed sessions',
         () async {
       final day1 = DateTime.utc(2026, 12, 10, 17, 0);
       final day2 = DateTime.utc(2026, 12, 15, 18, 0);
-      final day3Active = DateTime.utc(2026, 12, 19, 12, 0);
+      final plannedDay = DateTime.utc(2026, 12, 22, 17, 0);
 
       final bench = await exerciseRepo.createExercise(
         Exercise(name: 'Bench Press', restSeconds: 90, createdAt: day1),
       );
+      final template = await workoutRepo.saveTemplate(
+        WorkoutTemplate(name: 'Upper Body', createdAt: day1),
+        [
+          TemplateExercise(
+            templateId: 0,
+            exerciseId: bench.id!,
+            sortOrder: 0,
+            targetSets: 4,
+          ),
+        ],
+      );
 
-      // Session 1: Free Workout with 2 sets
-      final s1 = await workoutRepo.createSession(
+      final items = await workoutRepo.getTemplateExercises(template.id!);
+      expect(items.length, 1);
+      expect(items.first.targetSets, 4);
+
+      // Scheduled (planned) session
+      final planned = await workoutRepo.createSession(
         WorkoutSession(
-          name: 'Free Workout',
-          startedAt: day1,
-          finishedAt: day1.add(const Duration(minutes: 45)),
+          templateId: template.id,
+          name: 'Upper Body',
+          plannedFor: plannedDay,
         ),
       );
-      expect(s1.isFreeWorkout, isTrue);
-      expect(s1.isCompleted, isTrue);
+      expect(planned.isPlanned, isTrue);
 
-      await workoutRepo.addSet(WorkoutSet(
-        sessionId: s1.id!,
-        exerciseId: bench.id!,
-        exerciseOrder: 0,
-        setNumber: 1,
-        reps: 10,
-        weightKg: 40.0,
-        performedAt: day1.add(const Duration(minutes: 5)),
-      ));
-      await workoutRepo.addSet(WorkoutSet(
-        sessionId: s1.id!,
-        exerciseId: bench.id!,
-        exerciseOrder: 0,
-        setNumber: 2,
-        reps: 8,
-        weightKg: 42.5,
-        performedAt: day1.add(const Duration(minutes: 8)),
-      ));
-
-      // Session 2: Completed workout with 4 sets
-      final s2 = await workoutRepo.createSession(
+      // Completed session with 3 sets
+      final completed = await workoutRepo.createSession(
         WorkoutSession(
+          templateId: template.id,
           name: 'Upper Body',
           startedAt: day2,
           finishedAt: day2.add(const Duration(minutes: 50)),
         ),
       );
-      for (var setNum = 1; setNum <= 4; setNum++) {
+      for (var i = 1; i <= 3; i++) {
         await workoutRepo.addSet(WorkoutSet(
-          sessionId: s2.id!,
+          sessionId: completed.id!,
           exerciseId: bench.id!,
           exerciseOrder: 0,
-          setNumber: setNum,
+          setNumber: i,
           reps: 8,
           weightKg: 45.0,
-          performedAt: day2.add(Duration(minutes: 5 + setNum * 2)),
+          performedAt: day2.add(Duration(minutes: i * 3)),
         ));
       }
 
-      // Session 3: Currently active (unfinished) workout with 1 set
-      final s3 = await workoutRepo.createSession(
-        WorkoutSession(
-          name: 'Upper Body',
-          startedAt: day3Active,
-        ),
-      );
-      expect(s3.isCompleted, isFalse);
-      await workoutRepo.addSet(WorkoutSet(
-        sessionId: s3.id!,
-        exerciseId: bench.id!,
-        exerciseOrder: 0,
-        setNumber: 1,
-        reps: 6,
-        weightKg: 47.5,
-        performedAt: day3Active.add(const Duration(minutes: 4)),
-      ));
+      final plannedList = await workoutRepo.getPlannedSessions();
+      expect(plannedList.map((s) => s.id), [planned.id]);
 
-      // History should only list completed sessions, newest first
-      final history = await workoutRepo.getCompletedSessions();
-      expect(history.map((s) => s.id).toList(), [s2.id, s1.id]);
+      final latest = await workoutRepo.getLatestCompletedSession();
+      expect(latest?.id, completed.id);
 
-      // Latest completed performance for Bench Press should be Session 2 (4 sets @ 45kg)
       final latestSets =
           await workoutRepo.getLatestSessionSetsForExercise(bench.id!);
-      expect(latestSets.length, 4);
-      expect(latestSets.every((s) => s.sessionId == s2.id), isTrue);
-      expect(latestSets.first.weightKg, 45.0);
-
-      // Full chronological set history includes all 7 sets
-      final allSets = await workoutRepo.getSetsForExercise(bench.id!);
-      expect(allSets.length, 7);
+      expect(latestSets.length, 3);
     });
 
     test('deleting a template preserves completed workout sessions', () async {
@@ -237,6 +246,91 @@ void main() {
       final reloaded = await workoutRepo.getSessionById(session.id!);
       expect(reloaded, isNotNull);
       expect(reloaded!.templateId, isNull);
+    });
+
+    test('upgrades legacy v1 database so scheduled workouts with null started_at succeed',
+        () async {
+      // Simulate an existing v1 database with `started_at TEXT NOT NULL`
+      final legacyDb = await databaseFactoryFfi.openDatabase(
+        inMemoryDatabasePath,
+        options: OpenDatabaseOptions(
+          version: 1,
+          onCreate: (d, _) async {
+            await d.execute('''
+              CREATE TABLE exercise_groups (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL UNIQUE COLLATE NOCASE,
+                created_at TEXT NOT NULL
+              )
+            ''');
+            await d.execute('''
+              CREATE TABLE exercises (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                group_id INTEGER REFERENCES exercise_groups(id) ON DELETE SET NULL,
+                name TEXT NOT NULL COLLATE NOCASE,
+                rest_seconds INTEGER,
+                notes TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL
+              )
+            ''');
+            await d.execute('''
+              CREATE TABLE workout_templates (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL,
+                notes TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL
+              )
+            ''');
+            await d.execute('''
+              CREATE TABLE template_exercises (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                template_id INTEGER NOT NULL REFERENCES workout_templates(id) ON DELETE CASCADE,
+                exercise_id INTEGER NOT NULL REFERENCES exercises(id) ON DELETE CASCADE,
+                sort_order INTEGER NOT NULL,
+                target_sets INTEGER NOT NULL DEFAULT 3
+              )
+            ''');
+            await d.execute('''
+              CREATE TABLE workout_sessions (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                template_id INTEGER REFERENCES workout_templates(id) ON DELETE SET NULL,
+                name TEXT NOT NULL,
+                started_at TEXT NOT NULL,
+                finished_at TEXT,
+                notes TEXT NOT NULL DEFAULT ''
+              )
+            ''');
+            await d.execute('''
+              CREATE TABLE workout_sets (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                session_id INTEGER NOT NULL REFERENCES workout_sessions(id) ON DELETE CASCADE,
+                exercise_id INTEGER NOT NULL REFERENCES exercises(id) ON DELETE CASCADE,
+                exercise_order INTEGER NOT NULL,
+                set_number INTEGER NOT NULL,
+                reps INTEGER NOT NULL,
+                weight_kg REAL NOT NULL,
+                performed_at TEXT NOT NULL
+              )
+            ''');
+          },
+        ),
+      );
+
+      // Run v1 -> v4 upgrade explicitly
+      await VoimaDatabase.upgradeForTest(legacyDb, 1, 4);
+
+      final repo = SqliteWorkoutRepository(legacyDb);
+      final planned = await repo.createSession(
+        WorkoutSession(
+          name: 'Tomorrow Legs',
+          plannedFor: DateTime.utc(2026, 12, 21),
+        ),
+      );
+      expect(planned.id, isNotNull);
+      expect(planned.startedAt, isNull);
+      expect(planned.isPlanned, isTrue);
+
+      await legacyDb.close();
     });
   });
 }

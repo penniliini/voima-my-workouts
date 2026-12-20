@@ -1,3 +1,6 @@
+// Shared centered empty-state placeholder displayed when a list has no items yet.
+// Supports an icon, localized title/subtitle, and an optional primary action.
+
 import 'package:material_ui/material_ui.dart';
 
 /// Reusable centered empty-state placeholder shared across all screens.

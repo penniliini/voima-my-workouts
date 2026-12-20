@@ -1,3 +1,6 @@
+// Abstract repository contract for reading and persisting exercise groups and exercises.
+// Decouples domain and UI state from the underlying storage engine.
+
 import 'package:voima/domain/models/exercise.dart';
 import 'package:voima/domain/models/exercise_group.dart';
 

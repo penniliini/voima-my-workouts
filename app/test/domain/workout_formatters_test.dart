@@ -17,6 +17,43 @@ void main() {
       );
     });
 
+    test('splitRestSeconds and toTotalRestSeconds convert cleanly', () {
+      expect(
+        WorkoutFormatters.splitRestSeconds(150),
+        (minutes: 2, seconds: 30),
+      );
+      expect(
+        WorkoutFormatters.splitRestSeconds(60),
+        (minutes: 1, seconds: 0),
+      );
+      expect(
+        WorkoutFormatters.splitRestSeconds(45),
+        (minutes: 0, seconds: 45),
+      );
+      expect(
+        WorkoutFormatters.toTotalRestSeconds(minutes: 2, seconds: 30),
+        150,
+      );
+      expect(
+        WorkoutFormatters.toTotalRestSeconds(minutes: null, seconds: 45),
+        45,
+      );
+      expect(
+        WorkoutFormatters.toTotalRestSeconds(minutes: null, seconds: null),
+        isNull,
+      );
+      expect(
+        WorkoutFormatters.toTotalRestSeconds(minutes: 0, seconds: 0),
+        isNull,
+      );
+    });
+
+    test('formatRestDuration prints minutes and seconds cleanly', () {
+      expect(WorkoutFormatters.formatRestDuration(45), '45 s');
+      expect(WorkoutFormatters.formatRestDuration(120), '2 min');
+      expect(WorkoutFormatters.formatRestDuration(150), '2 min 30 s');
+    });
+
     test('formatSetsCompact joins reps and weights cleanly', () {
       final t = DateTime(2026, 12, 19);
       final sets = [

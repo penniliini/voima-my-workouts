@@ -1,6 +1,10 @@
+// Manages reactive state for user-defined exercise groups, exercises,
+// group filtering, and latest-performance lookups.
+
 import 'package:flutter/foundation.dart';
 import 'package:voima/domain/models/exercise.dart';
 import 'package:voima/domain/models/exercise_group.dart';
+import 'package:voima/domain/models/exercise_session_history.dart';
 import 'package:voima/domain/models/workout_set.dart';
 import 'package:voima/domain/repositories/exercise_repository.dart';
 import 'package:voima/domain/repositories/workout_repository.dart';
@@ -16,7 +20,7 @@ class ExerciseProvider extends ChangeNotifier {
   final ExerciseRepository _exerciseRepo;
   final WorkoutRepository _workoutRepo;
 
-  /// Sentinel filter value representing exercises without a group.
+  /// Sentinel filter value representing exercises without any group.
   static const int ungroupedFilterId = -1;
 
   List<ExerciseGroup> _groups = const [];
@@ -30,13 +34,24 @@ class ExerciseProvider extends ChangeNotifier {
   int? get selectedGroupId => _selectedGroupId;
   bool get isLoading => _isLoading;
 
-  /// Exercises filtered by [selectedGroupId].
-  List<Exercise> get filteredExercises {
-    if (_selectedGroupId == null) return _exercises;
-    if (_selectedGroupId == ungroupedFilterId) {
-      return _exercises.where((e) => e.groupId == null).toList();
+  /// Exercises filtered by [selectedGroupId], preserving frequency-first order.
+  List<Exercise> get filteredExercises => filterByGroup(_selectedGroupId);
+
+  /// Pure helper to filter loaded exercises by a specific group filter value.
+  List<Exercise> filterByGroup(int? groupId) {
+    if (groupId == null) return _exercises;
+    if (groupId == ungroupedFilterId) {
+      return _exercises.where((e) => e.groupIds.isEmpty).toList();
     }
-    return _exercises.where((e) => e.groupId == _selectedGroupId).toList();
+    return _exercises.where((e) => e.groupIds.contains(groupId)).toList();
+  }
+
+  /// Resolves an [Exercise] by its database id, or null if not found.
+  Exercise? exerciseById(int id) {
+    for (final exercise in _exercises) {
+      if (exercise.id == id) return exercise;
+    }
+    return null;
   }
 
   /// Returns the latest completed session sets for [exerciseId], if any.
@@ -44,13 +59,14 @@ class ExerciseProvider extends ChangeNotifier {
     return _latestSetsByExerciseId[exerciseId] ?? const [];
   }
 
-  /// Resolves the group name for [groupId], or null if ungrouped/unknown.
-  String? groupNameFor(int? groupId) {
-    if (groupId == null) return null;
-    for (final group in _groups) {
-      if (group.id == groupId) return group.name;
-    }
-    return null;
+  /// Resolves all group names assigned to [groupIds].
+  List<String> groupNamesFor(List<int> groupIds) {
+    if (groupIds.isEmpty) return const [];
+    final idSet = groupIds.toSet();
+    return _groups
+        .where((g) => g.id != null && idSet.contains(g.id))
+        .map((g) => g.name)
+        .toList();
   }
 
   /// Case-insensitive duplicate check for group names.
@@ -115,14 +131,14 @@ class ExerciseProvider extends ChangeNotifier {
 
   Future<Exercise> createExercise({
     required String name,
-    int? groupId,
+    List<int> groupIds = const [],
     int? restSeconds,
     String notes = '',
   }) async {
     final created = await _exerciseRepo.createExercise(
       Exercise(
         name: name.trim(),
-        groupId: groupId,
+        groupIds: groupIds,
         restSeconds: restSeconds,
         notes: notes.trim(),
         createdAt: DateTime.now(),
@@ -144,5 +160,15 @@ class ExerciseProvider extends ChangeNotifier {
 
   Future<List<WorkoutSet>> getExerciseHistory(int exerciseId) {
     return _workoutRepo.getSetsForExercise(exerciseId);
+  }
+
+  Future<List<ExerciseSessionHistory>> getExerciseSessionHistory(
+    int exerciseId, {
+    int limit = 100,
+  }) {
+    return _workoutRepo.getRecentSessionHistoryForExercise(
+      exerciseId,
+      limit: limit,
+    );
   }
 }

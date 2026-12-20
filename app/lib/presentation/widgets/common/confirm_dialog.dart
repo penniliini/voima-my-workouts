@@ -1,3 +1,6 @@
+// Shared confirmation dialog for destructive or important user actions.
+// Centralizes dialog button styling and return semantics across all screens.
+
 import 'package:material_ui/material_ui.dart';
 
 /// Shared confirmation dialog for destructive or important actions.

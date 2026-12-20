@@ -1,10 +1,13 @@
+// Dialog for creating or renaming a user-defined exercise group
+// with case-insensitive duplicate validation.
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:voima/domain/models/exercise_group.dart';
 import 'package:voima/l10n/app_localizations.dart';
 import 'package:voima/presentation/state/exercise_provider.dart';
+import 'package:voima/presentation/widgets/common/app_text_form_field.dart';
 
-/// Dialog for creating or renaming a user-defined [ExerciseGroup].
 class GroupFormDialog extends StatefulWidget {
   const GroupFormDialog({
     super.key,
@@ -13,7 +16,7 @@ class GroupFormDialog extends StatefulWidget {
 
   final ExerciseGroup? existingGroup;
 
-  /// Opens the dialog and returns the created/updated group name, or null if cancelled.
+  /// Opens the dialog and returns the created/updated group, or null if cancelled.
   static Future<ExerciseGroup?> show(
     BuildContext context, {
     ExerciseGroup? existingGroup,
@@ -72,14 +75,11 @@ class _GroupFormDialogState extends State<GroupFormDialog> {
       title: Text(isEditing ? l10n.editGroup : l10n.addGroup),
       content: Form(
         key: _formKey,
-        child: TextFormField(
+        child: AppTextFormField(
           controller: _nameController,
           autofocus: true,
-          textCapitalization: TextCapitalization.sentences,
-          decoration: InputDecoration(
-            labelText: l10n.groupNameLabel,
-            hintText: l10n.groupNameHint,
-          ),
+          labelText: l10n.groupNameLabel,
+          hintText: l10n.groupNameHint,
           validator: (value) {
             final trimmed = value?.trim() ?? '';
             if (trimmed.isEmpty) return l10n.groupNameRequired;

@@ -116,11 +116,11 @@ abstract class AppLocalizations {
   /// **'History'**
   String get navHistory;
 
-  /// No description provided for @navBuild.
+  /// No description provided for @navTemplates.
   ///
   /// In en, this message translates to:
-  /// **'Build'**
-  String get navBuild;
+  /// **'Templates'**
+  String get navTemplates;
 
   /// No description provided for @navExercises.
   ///
@@ -131,13 +131,13 @@ abstract class AppLocalizations {
   /// No description provided for @workoutsTitle.
   ///
   /// In en, this message translates to:
-  /// **'Planned Workouts'**
+  /// **'Workouts'**
   String get workoutsTitle;
 
   /// No description provided for @workoutsEmptySubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Start a free workout or create your first training plan.'**
+  /// **'Start a free workout or schedule a workout from your templates.'**
   String get workoutsEmptySubtitle;
 
   /// No description provided for @historyTitle.
@@ -152,17 +152,95 @@ abstract class AppLocalizations {
   /// **'Completed workouts will appear here with date and time.'**
   String get historyEmptySubtitle;
 
-  /// No description provided for @builderTitle.
+  /// No description provided for @templatesTitle.
   ///
   /// In en, this message translates to:
-  /// **'Build Workout'**
-  String get builderTitle;
+  /// **'Workout Templates'**
+  String get templatesTitle;
 
-  /// No description provided for @builderEmptySubtitle.
+  /// No description provided for @templatesEmptySubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Combine your exercises into reusable workout templates.'**
-  String get builderEmptySubtitle;
+  /// **'Create reusable workout programs and reorder them to match your routine.'**
+  String get templatesEmptySubtitle;
+
+  /// No description provided for @addProgram.
+  ///
+  /// In en, this message translates to:
+  /// **'Add new program'**
+  String get addProgram;
+
+  /// No description provided for @editProgram.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit program'**
+  String get editProgram;
+
+  /// No description provided for @deleteProgram.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete program'**
+  String get deleteProgram;
+
+  /// No description provided for @deleteProgramConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete \"{name}\"? Your completed workout history will not be affected.'**
+  String deleteProgramConfirm(String name);
+
+  /// No description provided for @programNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Program name'**
+  String get programNameLabel;
+
+  /// No description provided for @programNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Leg Day A, Upper Body'**
+  String get programNameHint;
+
+  /// No description provided for @programNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter a program name.'**
+  String get programNameRequired;
+
+  /// No description provided for @programExercisesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Exercises'**
+  String get programExercisesLabel;
+
+  /// No description provided for @programExercisesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Add exercises to build this workout program.'**
+  String get programExercisesEmpty;
+
+  /// No description provided for @pickExercises.
+  ///
+  /// In en, this message translates to:
+  /// **'Add exercises'**
+  String get pickExercises;
+
+  /// No description provided for @exercisesCountSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No exercises} =1{1 exercise} other{{count} exercises}}'**
+  String exercisesCountSummary(int count);
+
+  /// No description provided for @targetSetsShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} sets'**
+  String targetSetsShort(int count);
+
+  /// No description provided for @dragToReorderHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag handle to reorder'**
+  String get dragToReorderHint;
 
   /// No description provided for @exercisesTitle.
   ///
@@ -173,13 +251,19 @@ abstract class AppLocalizations {
   /// No description provided for @exercisesEmptySubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Create your own groups and add exercises to get started.'**
+  /// **'Add exercises and assign them to your own groups to get started.'**
   String get exercisesEmptySubtitle;
+
+  /// No description provided for @filterByGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter by group'**
+  String get filterByGroup;
 
   /// No description provided for @allGroups.
   ///
   /// In en, this message translates to:
-  /// **'All'**
+  /// **'All groups'**
   String get allGroups;
 
   /// No description provided for @ungrouped.
@@ -209,7 +293,7 @@ abstract class AppLocalizations {
   /// No description provided for @deleteGroupConfirm.
   ///
   /// In en, this message translates to:
-  /// **'Delete group \"{name}\"? Exercises in this group will remain saved as ungrouped.'**
+  /// **'Delete group \"{name}\"? Exercises will remain saved.'**
   String deleteGroupConfirm(String name);
 
   /// No description provided for @groupNameLabel.
@@ -221,7 +305,7 @@ abstract class AppLocalizations {
   /// No description provided for @groupNameHint.
   ///
   /// In en, this message translates to:
-  /// **'e.g. Legs, Upper Body, Core'**
+  /// **'e.g. Legs, Upper Body, Warm-up'**
   String get groupNameHint;
 
   /// No description provided for @groupNameRequired.
@@ -278,35 +362,65 @@ abstract class AppLocalizations {
   /// **'Please enter an exercise name.'**
   String get exerciseNameRequired;
 
-  /// No description provided for @exerciseGroupLabel.
+  /// No description provided for @exerciseGroupsLabel.
   ///
   /// In en, this message translates to:
-  /// **'Group'**
-  String get exerciseGroupLabel;
+  /// **'Groups'**
+  String get exerciseGroupsLabel;
 
-  /// No description provided for @noGroupOption.
+  /// No description provided for @noGroupsCreatedYet.
   ///
   /// In en, this message translates to:
-  /// **'No group'**
-  String get noGroupOption;
+  /// **'No groups yet. Create one to organize exercises.'**
+  String get noGroupsCreatedYet;
 
-  /// No description provided for @restSecondsLabel.
+  /// No description provided for @restTimeLabel.
   ///
   /// In en, this message translates to:
-  /// **'Rest time (seconds)'**
-  String get restSecondsLabel;
+  /// **'Rest time'**
+  String get restTimeLabel;
 
-  /// No description provided for @restSecondsHint.
+  /// No description provided for @restMinutesLabel.
   ///
   /// In en, this message translates to:
-  /// **'e.g. 90'**
-  String get restSecondsHint;
+  /// **'Minutes'**
+  String get restMinutesLabel;
 
-  /// No description provided for @restSecondsInvalid.
+  /// No description provided for @restSecondsShortLabel.
   ///
   /// In en, this message translates to:
-  /// **'Enter a valid number of seconds.'**
-  String get restSecondsInvalid;
+  /// **'Seconds'**
+  String get restSecondsShortLabel;
+
+  /// No description provided for @restMinutesInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter 0 or more.'**
+  String get restMinutesInvalid;
+
+  /// No description provided for @restSecondsRangeInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter 0–59.'**
+  String get restSecondsRangeInvalid;
+
+  /// No description provided for @restMinUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'min'**
+  String get restMinUnit;
+
+  /// No description provided for @restSecUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'s'**
+  String get restSecUnit;
+
+  /// No description provided for @restBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'{duration} rest'**
+  String restBadge(String duration);
 
   /// No description provided for @notesLabel.
   ///
@@ -319,12 +433,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Seat height, grip, technique cues...'**
   String get notesHint;
-
-  /// No description provided for @restDurationShort.
-  ///
-  /// In en, this message translates to:
-  /// **'{seconds}s rest'**
-  String restDurationShort(int seconds);
 
   /// No description provided for @latestPerformanceLabel.
   ///
@@ -379,6 +487,264 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Edit'**
   String get edit;
+
+  /// No description provided for @done.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get done;
+
+  /// No description provided for @targetRepsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Reps'**
+  String get targetRepsLabel;
+
+  /// No description provided for @targetRepsMinHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Min'**
+  String get targetRepsMinHint;
+
+  /// No description provided for @targetRepsMaxHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Max'**
+  String get targetRepsMaxHint;
+
+  /// No description provided for @lastWorkoutLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Last workout'**
+  String get lastWorkoutLabel;
+
+  /// No description provided for @noWorkoutsYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No completed workouts yet'**
+  String get noWorkoutsYet;
+
+  /// No description provided for @activeWorkoutBannerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Workout in progress'**
+  String get activeWorkoutBannerTitle;
+
+  /// No description provided for @resumeWorkout.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume workout'**
+  String get resumeWorkout;
+
+  /// No description provided for @startFreeWorkout.
+  ///
+  /// In en, this message translates to:
+  /// **'Start free workout'**
+  String get startFreeWorkout;
+
+  /// No description provided for @startFromTemplate.
+  ///
+  /// In en, this message translates to:
+  /// **'Start from template'**
+  String get startFromTemplate;
+
+  /// No description provided for @freeWorkoutDefaultName.
+  ///
+  /// In en, this message translates to:
+  /// **'Free Workout'**
+  String get freeWorkoutDefaultName;
+
+  /// No description provided for @scheduleWorkout.
+  ///
+  /// In en, this message translates to:
+  /// **'Schedule workout'**
+  String get scheduleWorkout;
+
+  /// No description provided for @scheduledWorkoutsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Planned workouts'**
+  String get scheduledWorkoutsTitle;
+
+  /// No description provided for @noScheduledWorkouts.
+  ///
+  /// In en, this message translates to:
+  /// **'No planned workouts yet. Schedule one from your templates.'**
+  String get noScheduledWorkouts;
+
+  /// No description provided for @selectProgramLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Program'**
+  String get selectProgramLabel;
+
+  /// No description provided for @plannedDateLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Planned date'**
+  String get plannedDateLabel;
+
+  /// No description provided for @startWorkout.
+  ///
+  /// In en, this message translates to:
+  /// **'Start workout'**
+  String get startWorkout;
+
+  /// No description provided for @deleteScheduledWorkout.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove planned workout'**
+  String get deleteScheduledWorkout;
+
+  /// No description provided for @deleteScheduledWorkoutConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove \"{name}\" from planned workouts?'**
+  String deleteScheduledWorkoutConfirm(String name);
+
+  /// No description provided for @noTemplatesAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a workout template in the Templates tab first.'**
+  String get noTemplatesAvailable;
+
+  /// No description provided for @editStartTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit start time'**
+  String get editStartTime;
+
+  /// No description provided for @startedAtShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Started {time}'**
+  String startedAtShort(String time);
+
+  /// No description provided for @startTimeCannotBeFuture.
+  ///
+  /// In en, this message translates to:
+  /// **'Start time cannot be in the future.'**
+  String get startTimeCannotBeFuture;
+
+  /// No description provided for @completedExercisesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get completedExercisesTitle;
+
+  /// No description provided for @upcomingExercisesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Up next'**
+  String get upcomingExercisesTitle;
+
+  /// No description provided for @previousSessionsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No previous sessions recorded for this exercise.'**
+  String get previousSessionsEmpty;
+
+  /// No description provided for @targetPlanBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan: {sets} × {reps}'**
+  String targetPlanBadge(int sets, String reps);
+
+  /// No description provided for @repsColumnLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Reps'**
+  String get repsColumnLabel;
+
+  /// No description provided for @weightColumnLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight (kg)'**
+  String get weightColumnLabel;
+
+  /// No description provided for @addSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Add set'**
+  String get addSet;
+
+  /// No description provided for @markExerciseDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done with exercise'**
+  String get markExerciseDone;
+
+  /// No description provided for @addExerciseToWorkout.
+  ///
+  /// In en, this message translates to:
+  /// **'Add exercise'**
+  String get addExerciseToWorkout;
+
+  /// No description provided for @finishWorkout.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish workout'**
+  String get finishWorkout;
+
+  /// No description provided for @finishWorkoutConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish and save this workout to history?'**
+  String get finishWorkoutConfirm;
+
+  /// No description provided for @discardWorkout.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard workout'**
+  String get discardWorkout;
+
+  /// No description provided for @discardWorkoutConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard this active workout and all its unsaved sets?'**
+  String get discardWorkoutConfirm;
+
+  /// No description provided for @workoutSummaryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Workout completed'**
+  String get workoutSummaryTitle;
+
+  /// No description provided for @workoutDurationMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Duration: {minutes} min'**
+  String workoutDurationMinutes(int minutes);
+
+  /// No description provided for @workoutSetsCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Logged sets: {count}'**
+  String workoutSetsCompleted(int count);
+
+  /// No description provided for @activeWorkoutEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your first exercise to start logging sets.'**
+  String get activeWorkoutEmpty;
+
+  /// No description provided for @viewHistoryTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Exercise history'**
+  String get viewHistoryTooltip;
+
+  /// No description provided for @showMoreHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all ({count})'**
+  String showMoreHistory(int count);
+
+  /// No description provided for @allSessionsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'All sessions'**
+  String get allSessionsTitle;
 }
 
 class _AppLocalizationsDelegate

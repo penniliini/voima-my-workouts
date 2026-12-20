@@ -25,30 +25,36 @@ void main() {
   });
 
   group('ExerciseProvider', () {
-    test('creates groups, prevents case-insensitive duplicates, and filters',
+    test('supports multi-group assignment, duplicate checks, and filtering',
         () async {
       final legs = await provider.createGroup('Legs');
-      final arms = await provider.createGroup('Arms');
+      final warmup = await provider.createGroup('Warm-up');
 
       expect(provider.hasGroupWithName('legs'), isTrue);
       expect(provider.hasGroupWithName('Legs', excludeId: legs.id), isFalse);
 
       await provider.createExercise(
-        name: 'Back Squat',
-        groupId: legs.id,
-        restSeconds: 120,
-      );
-      await provider.createExercise(
-        name: 'Hammer Curl',
-        groupId: arms.id,
+        name: 'Bodyweight Squat',
+        groupIds: [legs.id!, warmup.id!],
         restSeconds: 60,
       );
-      await provider.createExercise(name: 'Plank');
+      await provider.createExercise(
+        name: 'Plank',
+      );
 
-      expect(provider.filteredExercises.length, 3);
+      expect(provider.filteredExercises.length, 2);
 
       provider.selectGroup(legs.id);
-      expect(provider.filteredExercises.map((e) => e.name), ['Back Squat']);
+      expect(
+        provider.filteredExercises.map((e) => e.name),
+        ['Bodyweight Squat'],
+      );
+
+      provider.selectGroup(warmup.id);
+      expect(
+        provider.filteredExercises.map((e) => e.name),
+        ['Bodyweight Squat'],
+      );
 
       provider.selectGroup(ExerciseProvider.ungroupedFilterId);
       expect(provider.filteredExercises.map((e) => e.name), ['Plank']);

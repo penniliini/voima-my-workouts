@@ -1,15 +1,18 @@
+// Detail screen for a single exercise displaying groups, rest timer, notes,
+// a dedicated progress chart slot, and an independently scrollable session history grid.
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:voima/domain/logic/workout_formatters.dart';
 import 'package:voima/domain/models/exercise.dart';
-import 'package:voima/domain/models/workout_set.dart';
+import 'package:voima/domain/models/exercise_session_history.dart';
 import 'package:voima/l10n/app_localizations.dart';
 import 'package:voima/presentation/screens/exercises/exercise_form_sheet.dart';
 import 'package:voima/presentation/state/exercise_provider.dart';
+import 'package:voima/presentation/widgets/common/app_card.dart';
 import 'package:voima/presentation/widgets/common/confirm_dialog.dart';
+import 'package:voima/presentation/widgets/common/exercise_session_card.dart';
 
-/// Detail view for a single [Exercise], showing metadata, latest performance,
-/// progress chart placeholder, and full chronological set history.
 class ExerciseDetailScreen extends StatefulWidget {
   const ExerciseDetailScreen({
     super.key,
@@ -23,13 +26,15 @@ class ExerciseDetailScreen extends StatefulWidget {
 }
 
 class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
-  late Future<List<WorkoutSet>> _historyFuture;
+  static const int _recentGridLimit = 8;
+  late Future<List<ExerciseSessionHistory>> _sessionsFuture;
 
   @override
   void initState() {
     super.initState();
-    _historyFuture =
-        context.read<ExerciseProvider>().getExerciseHistory(widget.exerciseId);
+    _sessionsFuture = context
+        .read<ExerciseProvider>()
+        .getExerciseSessionHistory(widget.exerciseId, limit: 200);
   }
 
   Future<void> _deleteExercise(Exercise exercise) async {
@@ -47,20 +52,74 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
     if (mounted) Navigator.of(context).pop();
   }
 
+  void _openAllSessionsSheet(List<ExerciseSessionHistory> sessions) {
+    final l10n = AppLocalizations.of(context)!;
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (sheetContext) => FractionallySizedBox(
+        heightFactor: 0.8,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+              child: Text(
+                l10n.allSessionsTitle,
+                style: Theme.of(sheetContext).textTheme.titleLarge,
+              ),
+            ),
+            Expanded(
+              child: ListView.builder(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                itemCount: sessions.length,
+                itemBuilder: (context, index) {
+                  final session = sessions[index];
+                  return AppCard(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    padding: EdgeInsets.zero,
+                    child: ExpansionTile(
+                      title: Text(
+                        WorkoutFormatters.formatDate(session.sessionDate),
+                      ),
+                      subtitle: Text(
+                        l10n.setsCountSummary(session.sets.length),
+                      ),
+                      childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                      expandedCrossAxisAlignment: CrossAxisAlignment.start,
+                      children: session.sets
+                          .map(
+                            (s) => Padding(
+                              padding: const EdgeInsets.only(bottom: 4),
+                              child: Text(
+                                '#${s.setNumber}  ${s.reps} × ${WorkoutFormatters.formatWeight(s.weightKg)} kg',
+                              ),
+                            ),
+                          )
+                          .toList(),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final provider = context.watch<ExerciseProvider>();
-    final exercise = provider.allExercises
-        .where((e) => e.id == widget.exerciseId)
-        .firstOrNull;
+    final exercise = provider.exerciseById(widget.exerciseId);
 
     if (exercise == null) {
       return const Scaffold(body: SizedBox.shrink());
     }
 
-    final groupName = provider.groupNameFor(exercise.groupId) ?? l10n.ungrouped;
-    final latestSets = provider.latestSetsFor(exercise.id!);
+    final groupNames = provider.groupNamesFor(exercise.groupIds);
     final theme = Theme.of(context);
 
     return Scaffold(
@@ -82,86 +141,62 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
           ),
         ],
       ),
-      body: ListView(
+      body: Padding(
         padding: const EdgeInsets.all(16),
-        children: [
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              Chip(
-                avatar: const Icon(Icons.category_outlined, size: 18),
-                label: Text(groupName),
-              ),
-              if (exercise.restSeconds != null)
-                Chip(
-                  avatar: const Icon(Icons.timer_outlined, size: 18),
-                  label: Text(l10n.restDurationShort(exercise.restSeconds!)),
-                ),
-            ],
-          ),
-          if (exercise.notes.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                if (groupNames.isEmpty)
+                  Chip(
+                    avatar: const Icon(Icons.category_outlined, size: 18),
+                    label: Text(l10n.ungrouped),
+                  )
+                else
+                  ...groupNames.map(
+                    (name) => Chip(
+                      avatar: const Icon(Icons.category_outlined, size: 18),
+                      label: Text(name),
+                    ),
+                  ),
+                if (exercise.restSeconds != null)
+                  Chip(
+                    avatar: const Icon(Icons.timer_outlined, size: 18),
+                    label: Text(
+                      l10n.restBadge(
+                        WorkoutFormatters.formatRestDuration(
+                          exercise.restSeconds!,
+                          minUnit: l10n.restMinUnit,
+                          secUnit: l10n.restSecUnit,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            if (exercise.notes.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              AppCard(
+                padding: const EdgeInsets.all(12),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(l10n.notesLabel, style: theme.textTheme.labelLarge),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 4),
                     Text(exercise.notes, style: theme.textTheme.bodyMedium),
                   ],
                 ),
               ),
-            ),
-          ],
-          const SizedBox(height: 12),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    l10n.latestPerformanceLabel,
-                    style: theme.textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: 8),
-                  if (latestSets.isEmpty)
-                    Text(
-                      l10n.noHistoryYet,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    )
-                  else ...[
-                    Text(
-                      '${WorkoutFormatters.formatDate(latestSets.first.performedAt)} · ${l10n.setsCountSummary(latestSets.length)}',
-                      style: theme.textTheme.labelLarge?.copyWith(
-                        color: theme.colorScheme.primary,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      WorkoutFormatters.formatSetsCompact(latestSets),
-                      style: theme.textTheme.bodyMedium,
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
+            ],
+            const SizedBox(height: 12),
+            AppCard.banner(
+              context: context,
               child: Row(
                 children: [
-                  Icon(
-                    Icons.show_chart,
-                    color: theme.colorScheme.primary,
-                  ),
+                  Icon(Icons.show_chart, color: theme.colorScheme.primary),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
@@ -174,48 +209,85 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
                 ],
               ),
             ),
-          ),
-          const SizedBox(height: 20),
-          Text(
-            l10n.exerciseHistoryTitle,
-            style: theme.textTheme.titleMedium,
-          ),
-          const SizedBox(height: 8),
-          FutureBuilder<List<WorkoutSet>>(
-            future: _historyFuture,
-            builder: (context, snapshot) {
-              final sets = snapshot.data ?? const [];
-              if (sets.isEmpty) {
-                return Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  child: Text(
-                    l10n.noHistoryYet,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                );
-              }
-              return Column(
-                children: sets.reversed
-                    .map(
-                      (s) => ListTile(
-                        dense: true,
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(
-                          '${s.reps} × ${WorkoutFormatters.formatWeight(s.weightKg)} kg',
-                        ),
-                        subtitle: Text(
-                          WorkoutFormatters.formatDate(s.performedAt),
-                        ),
-                        trailing: Text('#${s.setNumber}'),
+            const SizedBox(height: 16),
+            Expanded(
+              child: FutureBuilder<List<ExerciseSessionHistory>>(
+                future: _sessionsFuture,
+                builder: (context, snapshot) {
+                  final allSessions = snapshot.data ?? const [];
+                  final recentEight =
+                      allSessions.take(_recentGridLimit).toList();
+
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              l10n.exerciseHistoryTitle,
+                              style: theme.textTheme.titleMedium,
+                            ),
+                          ),
+                          if (allSessions.length > _recentGridLimit)
+                            TextButton(
+                              onPressed: () =>
+                                  _openAllSessionsSheet(allSessions),
+                              child: Text(
+                                l10n.showMoreHistory(allSessions.length),
+                              ),
+                            ),
+                        ],
                       ),
-                    )
-                    .toList(),
-              );
-            },
-          ),
-        ],
+                      const SizedBox(height: 8),
+                      Expanded(
+                        child: recentEight.isEmpty
+                            ? Center(
+                                child: Text(
+                                  l10n.noHistoryYet,
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              )
+                            : ListView.builder(
+                                itemCount: (recentEight.length / 2).ceil(),
+                                itemBuilder: (context, rowIndex) {
+                                  final leftIdx = rowIndex * 2;
+                                  final rightIdx = leftIdx + 1;
+                                  return Padding(
+                                    padding: const EdgeInsets.only(bottom: 8),
+                                    child: Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Expanded(
+                                          child: ExerciseSessionCard(
+                                            session: recentEight[leftIdx],
+                                          ),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: rightIdx < recentEight.length
+                                              ? ExerciseSessionCard(
+                                                  session:
+                                                      recentEight[rightIdx],
+                                                )
+                                              : const SizedBox.shrink(),
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                },
+                              ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

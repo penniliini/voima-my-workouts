@@ -1,10 +1,13 @@
+// Root navigation scaffold hosting the 4 main tabs (Workouts, History, Templates, Exercises)
+// with shared AppBar titles and tab-specific actions.
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:voima/l10n/app_localizations.dart';
-import 'package:voima/presentation/screens/builder/builder_screen.dart';
 import 'package:voima/presentation/screens/exercises/exercise_form_sheet.dart';
 import 'package:voima/presentation/screens/exercises/exercises_screen.dart';
 import 'package:voima/presentation/screens/history/history_screen.dart';
+import 'package:voima/presentation/screens/templates/templates_screen.dart';
 import 'package:voima/presentation/screens/workouts/workouts_screen.dart';
 import 'package:voima/presentation/state/exercise_provider.dart';
 
@@ -22,7 +25,7 @@ class _AppShellState extends State<AppShell> {
   static const List<Widget> _screens = [
     WorkoutsScreen(),
     HistoryScreen(),
-    BuilderScreen(),
+    TemplatesScreen(),
     ExercisesScreen(),
   ];
 
@@ -30,7 +33,7 @@ class _AppShellState extends State<AppShell> {
     return switch (index) {
       0 => l10n.workoutsTitle,
       1 => l10n.historyTitle,
-      2 => l10n.builderTitle,
+      2 => l10n.templatesTitle,
       3 => l10n.exercisesTitle,
       _ => l10n.appTitle,
     };
@@ -81,7 +84,7 @@ class _AppShellState extends State<AppShell> {
           NavigationDestination(
             icon: const Icon(Icons.playlist_add_outlined),
             selectedIcon: const Icon(Icons.playlist_add),
-            label: l10n.navBuild,
+            label: l10n.navTemplates,
           ),
           NavigationDestination(
             icon: const Icon(Icons.category_outlined),

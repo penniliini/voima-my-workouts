@@ -19,17 +19,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navHistory => 'History';
 
   @override
-  String get navBuild => 'Build';
+  String get navTemplates => 'Templates';
 
   @override
   String get navExercises => 'Exercises';
 
   @override
-  String get workoutsTitle => 'Planned Workouts';
+  String get workoutsTitle => 'Workouts';
 
   @override
   String get workoutsEmptySubtitle =>
-      'Start a free workout or create your first training plan.';
+      'Start a free workout or schedule a workout from your templates.';
 
   @override
   String get historyTitle => 'Workout History';
@@ -39,21 +39,77 @@ class AppLocalizationsEn extends AppLocalizations {
       'Completed workouts will appear here with date and time.';
 
   @override
-  String get builderTitle => 'Build Workout';
+  String get templatesTitle => 'Workout Templates';
 
   @override
-  String get builderEmptySubtitle =>
-      'Combine your exercises into reusable workout templates.';
+  String get templatesEmptySubtitle =>
+      'Create reusable workout programs and reorder them to match your routine.';
+
+  @override
+  String get addProgram => 'Add new program';
+
+  @override
+  String get editProgram => 'Edit program';
+
+  @override
+  String get deleteProgram => 'Delete program';
+
+  @override
+  String deleteProgramConfirm(String name) {
+    return 'Delete \"$name\"? Your completed workout history will not be affected.';
+  }
+
+  @override
+  String get programNameLabel => 'Program name';
+
+  @override
+  String get programNameHint => 'e.g. Leg Day A, Upper Body';
+
+  @override
+  String get programNameRequired => 'Please enter a program name.';
+
+  @override
+  String get programExercisesLabel => 'Exercises';
+
+  @override
+  String get programExercisesEmpty =>
+      'Add exercises to build this workout program.';
+
+  @override
+  String get pickExercises => 'Add exercises';
+
+  @override
+  String exercisesCountSummary(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count exercises',
+      one: '1 exercise',
+      zero: 'No exercises',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String targetSetsShort(int count) {
+    return '$count sets';
+  }
+
+  @override
+  String get dragToReorderHint => 'Drag handle to reorder';
 
   @override
   String get exercisesTitle => 'Exercises';
 
   @override
   String get exercisesEmptySubtitle =>
-      'Create your own groups and add exercises to get started.';
+      'Add exercises and assign them to your own groups to get started.';
 
   @override
-  String get allGroups => 'All';
+  String get filterByGroup => 'Filter by group';
+
+  @override
+  String get allGroups => 'All groups';
 
   @override
   String get ungrouped => 'Ungrouped';
@@ -69,14 +125,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String deleteGroupConfirm(String name) {
-    return 'Delete group \"$name\"? Exercises in this group will remain saved as ungrouped.';
+    return 'Delete group \"$name\"? Exercises will remain saved.';
   }
 
   @override
   String get groupNameLabel => 'Group name';
 
   @override
-  String get groupNameHint => 'e.g. Legs, Upper Body, Core';
+  String get groupNameHint => 'e.g. Legs, Upper Body, Warm-up';
 
   @override
   String get groupNameRequired => 'Please enter a group name.';
@@ -108,30 +164,43 @@ class AppLocalizationsEn extends AppLocalizations {
   String get exerciseNameRequired => 'Please enter an exercise name.';
 
   @override
-  String get exerciseGroupLabel => 'Group';
+  String get exerciseGroupsLabel => 'Groups';
 
   @override
-  String get noGroupOption => 'No group';
+  String get noGroupsCreatedYet =>
+      'No groups yet. Create one to organize exercises.';
 
   @override
-  String get restSecondsLabel => 'Rest time (seconds)';
+  String get restTimeLabel => 'Rest time';
 
   @override
-  String get restSecondsHint => 'e.g. 90';
+  String get restMinutesLabel => 'Minutes';
 
   @override
-  String get restSecondsInvalid => 'Enter a valid number of seconds.';
+  String get restSecondsShortLabel => 'Seconds';
+
+  @override
+  String get restMinutesInvalid => 'Enter 0 or more.';
+
+  @override
+  String get restSecondsRangeInvalid => 'Enter 0–59.';
+
+  @override
+  String get restMinUnit => 'min';
+
+  @override
+  String get restSecUnit => 's';
+
+  @override
+  String restBadge(String duration) {
+    return '$duration rest';
+  }
 
   @override
   String get notesLabel => 'Notes';
 
   @override
   String get notesHint => 'Seat height, grip, technique cues...';
-
-  @override
-  String restDurationShort(int seconds) {
-    return '${seconds}s rest';
-  }
 
   @override
   String get latestPerformanceLabel => 'Latest';
@@ -168,4 +237,150 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get edit => 'Edit';
+
+  @override
+  String get done => 'Done';
+
+  @override
+  String get targetRepsLabel => 'Reps';
+
+  @override
+  String get targetRepsMinHint => 'Min';
+
+  @override
+  String get targetRepsMaxHint => 'Max';
+
+  @override
+  String get lastWorkoutLabel => 'Last workout';
+
+  @override
+  String get noWorkoutsYet => 'No completed workouts yet';
+
+  @override
+  String get activeWorkoutBannerTitle => 'Workout in progress';
+
+  @override
+  String get resumeWorkout => 'Resume workout';
+
+  @override
+  String get startFreeWorkout => 'Start free workout';
+
+  @override
+  String get startFromTemplate => 'Start from template';
+
+  @override
+  String get freeWorkoutDefaultName => 'Free Workout';
+
+  @override
+  String get scheduleWorkout => 'Schedule workout';
+
+  @override
+  String get scheduledWorkoutsTitle => 'Planned workouts';
+
+  @override
+  String get noScheduledWorkouts =>
+      'No planned workouts yet. Schedule one from your templates.';
+
+  @override
+  String get selectProgramLabel => 'Program';
+
+  @override
+  String get plannedDateLabel => 'Planned date';
+
+  @override
+  String get startWorkout => 'Start workout';
+
+  @override
+  String get deleteScheduledWorkout => 'Remove planned workout';
+
+  @override
+  String deleteScheduledWorkoutConfirm(String name) {
+    return 'Remove \"$name\" from planned workouts?';
+  }
+
+  @override
+  String get noTemplatesAvailable =>
+      'Create a workout template in the Templates tab first.';
+
+  @override
+  String get editStartTime => 'Edit start time';
+
+  @override
+  String startedAtShort(String time) {
+    return 'Started $time';
+  }
+
+  @override
+  String get startTimeCannotBeFuture => 'Start time cannot be in the future.';
+
+  @override
+  String get completedExercisesTitle => 'Completed';
+
+  @override
+  String get upcomingExercisesTitle => 'Up next';
+
+  @override
+  String get previousSessionsEmpty =>
+      'No previous sessions recorded for this exercise.';
+
+  @override
+  String targetPlanBadge(int sets, String reps) {
+    return 'Plan: $sets × $reps';
+  }
+
+  @override
+  String get repsColumnLabel => 'Reps';
+
+  @override
+  String get weightColumnLabel => 'Weight (kg)';
+
+  @override
+  String get addSet => 'Add set';
+
+  @override
+  String get markExerciseDone => 'Done with exercise';
+
+  @override
+  String get addExerciseToWorkout => 'Add exercise';
+
+  @override
+  String get finishWorkout => 'Finish workout';
+
+  @override
+  String get finishWorkoutConfirm => 'Finish and save this workout to history?';
+
+  @override
+  String get discardWorkout => 'Discard workout';
+
+  @override
+  String get discardWorkoutConfirm =>
+      'Discard this active workout and all its unsaved sets?';
+
+  @override
+  String get workoutSummaryTitle => 'Workout completed';
+
+  @override
+  String workoutDurationMinutes(int minutes) {
+    return 'Duration: $minutes min';
+  }
+
+  @override
+  String workoutSetsCompleted(int count) {
+    return 'Logged sets: $count';
+  }
+
+  @override
+  String get activeWorkoutEmpty =>
+      'Add your first exercise to start logging sets.';
+
+  @override
+  String get viewHistoryTooltip => 'Exercise history';
+
+  @override
+  String showMoreHistory(int count) {
+    return 'Show all ($count)';
+  }
+
+  @override
+  String get allSessionsTitle => 'All sessions';
 }

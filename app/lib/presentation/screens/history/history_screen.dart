@@ -1,3 +1,6 @@
+// Renders the Workout History tab listing completed sessions chronologically.
+// Placeholder view until Step 6 wires session detail and history inspection.
+
 import 'package:material_ui/material_ui.dart';
 import 'package:voima/l10n/app_localizations.dart';
 import 'package:voima/presentation/widgets/common/empty_state_view.dart';

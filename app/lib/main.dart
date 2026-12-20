@@ -1,3 +1,6 @@
+// Application entry point: opens local SQLite storage and wires Provider state.
+// Configures Material 3 Light/Dark themes and .arb localization (EN/FI).
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:voima/data/database/voima_database.dart';
@@ -7,7 +10,9 @@ import 'package:voima/domain/repositories/exercise_repository.dart';
 import 'package:voima/domain/repositories/workout_repository.dart';
 import 'package:voima/l10n/app_localizations.dart';
 import 'package:voima/presentation/screens/app_shell.dart';
+import 'package:voima/presentation/state/active_workout_provider.dart';
 import 'package:voima/presentation/state/exercise_provider.dart';
+import 'package:voima/presentation/state/workout_provider.dart';
 import 'package:voima/presentation/theme/app_theme.dart';
 
 Future<void> main() async {
@@ -45,6 +50,16 @@ class VoimaApp extends StatelessWidget {
             exerciseRepository: exerciseRepository,
             workoutRepository: workoutRepository,
           )..loadAll(),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => WorkoutProvider(
+            workoutRepository: workoutRepository,
+          )..loadAll(),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => ActiveWorkoutProvider(
+            workoutRepository: workoutRepository,
+          )..restoreIfAny(),
         ),
       ],
       child: MaterialApp(

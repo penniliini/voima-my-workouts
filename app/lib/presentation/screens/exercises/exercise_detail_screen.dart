@@ -9,7 +9,9 @@ import 'package:voima/domain/models/exercise_session_history.dart';
 import 'package:voima/l10n/app_localizations.dart';
 import 'package:voima/presentation/screens/exercises/exercise_form_sheet.dart';
 import 'package:voima/presentation/state/exercise_provider.dart';
+import 'package:voima/presentation/widgets/charts/exercise_progress_chart.dart';
 import 'package:voima/presentation/widgets/common/app_card.dart';
+import 'package:voima/presentation/widgets/common/app_page_container.dart';
 import 'package:voima/presentation/widgets/common/confirm_dialog.dart';
 import 'package:voima/presentation/widgets/common/exercise_session_card.dart';
 
@@ -141,8 +143,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
           ),
         ],
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(16),
+      body: AppPageContainer(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -192,24 +193,6 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
               ),
             ],
             const SizedBox(height: 12),
-            AppCard.banner(
-              context: context,
-              child: Row(
-                children: [
-                  Icon(Icons.show_chart, color: theme.colorScheme.primary),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      l10n.progressChartComingSoon,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
             Expanded(
               child: FutureBuilder<List<ExerciseSessionHistory>>(
                 future: _sessionsFuture,
@@ -221,6 +204,10 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      ExerciseProgressChart(
+                        sessionsNewestFirst: allSessions,
+                      ),
+                      const SizedBox(height: 14),
                       Row(
                         children: [
                           Expanded(

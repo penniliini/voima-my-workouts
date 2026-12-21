@@ -14,11 +14,13 @@ class ActiveSetDraft {
     this.savedSetId,
     this.reps,
     this.weightKg,
+    this.notes = '',
   });
 
   int? savedSetId;
   int? reps;
   double? weightKg;
+  String notes;
 
   bool get hasValidEntry => reps != null && reps! > 0;
 }
@@ -133,6 +135,7 @@ class ActiveWorkoutProvider extends ChangeNotifier {
                   savedSetId: s.id,
                   reps: s.reps,
                   weightKg: s.weightKg,
+                  notes: s.notes,
                 ),
               )
               .toList(),
@@ -281,12 +284,13 @@ class ActiveWorkoutProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Updates reps/weight on a set row and immediately persists valid entries to SQLite.
+  /// Updates reps/weight/notes on a set row and immediately persists valid entries to SQLite.
   Future<void> updateSet(
     int exerciseIndex,
     int setIndex, {
     int? reps,
     double? weightKg,
+    String? notes,
   }) async {
     final activeSession = _session;
     if (activeSession == null) return;
@@ -295,8 +299,12 @@ class ActiveWorkoutProvider extends ChangeNotifier {
     if (setIndex < 0 || setIndex >= block.sets.length) return;
 
     final draft = block.sets[setIndex];
-    draft.reps = reps;
-    draft.weightKg = weightKg;
+    if (notes != null) {
+      draft.notes = notes.trim();
+    } else {
+      draft.reps = reps;
+      draft.weightKg = weightKg;
+    }
 
     if (draft.hasValidEntry) {
       final weight = draft.weightKg ?? 0.0;
@@ -310,6 +318,7 @@ class ActiveWorkoutProvider extends ChangeNotifier {
             reps: draft.reps!,
             weightKg: weight,
             performedAt: DateTime.now(),
+            notes: draft.notes,
           ),
         );
         draft.savedSetId = saved.id;
@@ -324,6 +333,7 @@ class ActiveWorkoutProvider extends ChangeNotifier {
             reps: draft.reps!,
             weightKg: weight,
             performedAt: DateTime.now(),
+            notes: draft.notes,
           ),
         );
       }
@@ -412,6 +422,7 @@ class ActiveWorkoutProvider extends ChangeNotifier {
             savedSetId: s.id,
             reps: s.reps,
             weightKg: s.weightKg,
+            notes: s.notes,
           ),
         )
         .toList();

@@ -5,11 +5,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:voima/domain/logic/workout_formatters.dart';
 import 'package:voima/domain/models/exercise.dart';
 import 'package:voima/domain/models/exercise_session_history.dart';
+import 'package:voima/domain/models/workout_set.dart';
 import 'package:voima/l10n/app_localizations.dart';
 import 'package:voima/presentation/screens/exercises/exercise_detail_screen.dart';
 import 'package:voima/presentation/state/active_workout_provider.dart';
 import 'package:voima/presentation/widgets/common/app_button.dart';
 import 'package:voima/presentation/widgets/common/app_card.dart';
+import 'package:voima/presentation/widgets/common/app_text_form_field.dart';
 import 'package:voima/presentation/widgets/common/exercise_session_card.dart';
 
 class ActiveExerciseCard extends StatelessWidget {
@@ -27,7 +29,12 @@ class ActiveExerciseCard extends StatelessWidget {
   final int exerciseIndex;
   final ActiveExerciseBlock block;
   final Exercise? exercise;
-  final void Function(int setIndex, {int? reps, double? weightKg}) onUpdateSet;
+  final void Function(
+    int setIndex, {
+    int? reps,
+    double? weightKg,
+    String? notes,
+  }) onUpdateSet;
   final VoidCallback onAddSet;
   final void Function(int setIndex) onRemoveSet;
   final VoidCallback onMarkDone;
@@ -119,7 +126,7 @@ class ActiveExerciseCard extends StatelessWidget {
                   style: theme.textTheme.labelMedium,
                 ),
               ),
-              const SizedBox(width: 40),
+              const SizedBox(width: 80),
             ],
           ),
           const SizedBox(height: 6),
@@ -131,8 +138,13 @@ class ActiveExerciseCard extends StatelessWidget {
               child: _ActiveSetRow(
                 setNumber: setIndex + 1,
                 draft: setDraft,
-                onChanged: ({int? reps, double? weightKg}) =>
-                    onUpdateSet(setIndex, reps: reps, weightKg: weightKg),
+                onChanged: ({int? reps, double? weightKg, String? notes}) =>
+                    onUpdateSet(
+                  setIndex,
+                  reps: reps,
+                  weightKg: weightKg,
+                  notes: notes,
+                ),
                 onRemove: () => onRemoveSet(setIndex),
               ),
             );
@@ -210,7 +222,7 @@ class _ActiveSetRow extends StatefulWidget {
 
   final int setNumber;
   final ActiveSetDraft draft;
-  final void Function({int? reps, double? weightKg}) onChanged;
+  final void Function({int? reps, double? weightKg, String? notes}) onChanged;
   final VoidCallback onRemove;
 
   @override
@@ -249,43 +261,140 @@ class _ActiveSetRowState extends State<_ActiveSetRow> {
     widget.onChanged(reps: reps, weightKg: weight);
   }
 
+  Future<void> _editComment() async {
+    final result = await showDialog<String>(
+      context: context,
+      builder: (_) => _SetCommentDialog(initialComment: widget.draft.notes),
+    );
+    if (result != null && mounted) {
+      widget.onChanged(notes: result);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
-    return Row(
+    final hasComment = widget.draft.notes.isNotEmpty;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SizedBox(
-          width: 32,
-          child: Text(
-            '#${widget.setNumber}',
-            style: theme.textTheme.labelLarge,
-          ),
+        Row(
+          children: [
+            SizedBox(
+              width: 32,
+              child: Text(
+                '#${widget.setNumber}',
+                style: theme.textTheme.labelLarge,
+              ),
+            ),
+            Expanded(
+              child: TextFormField(
+                controller: _repsController,
+                keyboardType: TextInputType.number,
+                textInputAction: TextInputAction.next,
+                scrollPadding: const EdgeInsets.only(bottom: 140),
+                onFieldSubmitted: (_) => FocusScope.of(context).nextFocus(),
+                onChanged: (_) => _emitChange(),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: TextFormField(
+                controller: _weightController,
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                textInputAction: TextInputAction.next,
+                scrollPadding: const EdgeInsets.only(bottom: 140),
+                onFieldSubmitted: (_) => FocusScope.of(context).nextFocus(),
+                onChanged: (_) => _emitChange(),
+              ),
+            ),
+            IconButton(
+              visualDensity: VisualDensity.compact,
+              tooltip: l10n.setCommentTooltip,
+              onPressed: _editComment,
+              icon: Icon(
+                hasComment ? Icons.chat_bubble : Icons.chat_bubble_outline,
+                size: 18,
+                color: hasComment ? theme.colorScheme.primary : null,
+              ),
+            ),
+            IconButton(
+              visualDensity: VisualDensity.compact,
+              onPressed: widget.onRemove,
+              icon: const Icon(Icons.close),
+            ),
+          ],
         ),
-        Expanded(
-          child: TextFormField(
-            controller: _repsController,
-            keyboardType: TextInputType.number,
-            textInputAction: TextInputAction.next,
-            scrollPadding: const EdgeInsets.only(bottom: 140),
-            onFieldSubmitted: (_) => FocusScope.of(context).nextFocus(),
-            onChanged: (_) => _emitChange(),
+        if (hasComment)
+          Padding(
+            padding: const EdgeInsets.only(left: 32, top: 4),
+            child: Text(
+              widget.draft.notes,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+                fontStyle: FontStyle.italic,
+              ),
+            ),
           ),
+      ],
+    );
+  }
+}
+
+class _SetCommentDialog extends StatefulWidget {
+  const _SetCommentDialog({required this.initialComment});
+
+  final String initialComment;
+
+  @override
+  State<_SetCommentDialog> createState() => _SetCommentDialogState();
+}
+
+class _SetCommentDialogState extends State<_SetCommentDialog> {
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.initialComment);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    Navigator.of(context).pop(_controller.text);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+
+    return AlertDialog(
+      title: Text(l10n.setCommentTitle),
+      content: AppTextFormField(
+        controller: _controller,
+        autofocus: true,
+        maxLines: 3,
+        maxLength: WorkoutSet.maxNotesLength,
+        labelText: l10n.setCommentTitle,
+        hintText: l10n.setCommentHint,
+        onFieldSubmitted: (_) => _submit(),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.cancel),
         ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: TextFormField(
-            controller: _weightController,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            textInputAction: TextInputAction.next,
-            scrollPadding: const EdgeInsets.only(bottom: 140),
-            onFieldSubmitted: (_) => FocusScope.of(context).nextFocus(),
-            onChanged: (_) => _emitChange(),
-          ),
-        ),
-        IconButton(
-          visualDensity: VisualDensity.compact,
-          onPressed: widget.onRemove,
-          icon: const Icon(Icons.close),
+        FilledButton(
+          onPressed: _submit,
+          child: Text(l10n.save),
         ),
       ],
     );

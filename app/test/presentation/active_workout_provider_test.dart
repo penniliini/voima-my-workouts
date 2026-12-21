@@ -156,6 +156,7 @@ void main() {
       await provider.startFreeWorkout('Evening Session');
       await provider.addExercises([bench.id!]);
       await provider.updateSet(0, 0, reps: 8, weightKg: 50.0);
+      await provider.updateSet(0, 0, notes: 'Felt light, bar moved fast');
 
       // Simulate app restart with a fresh provider instance
       final restored = ActiveWorkoutProvider(workoutRepository: workoutRepo);
@@ -166,6 +167,10 @@ void main() {
       expect(restored.exercises.length, 1);
       expect(restored.exercises.first.sets.first.reps, 8);
       expect(restored.exercises.first.sets.first.weightKg, 50.0);
+      expect(
+        restored.exercises.first.sets.first.notes,
+        'Felt light, bar moved fast',
+      );
     });
   });
 }

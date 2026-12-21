@@ -22,6 +22,14 @@ This document lists all third-party packages added to `app/pubspec.yaml`, their 
 - **Role:** Reactive state management (`ChangeNotifierProvider` / `MultiProvider`).
 - **Why:** Connects domain repositories to Flutter screens cleanly without boilerplate and supports straightforward dependency injection in tests.
 
+### `path_provider` (v2.1.6), `share_plus` (v13.3.1), `file_picker` (v13.6.3)
+- **Role:** Cross-platform temporary file paths, native OS share sheet, and local file picker.
+- **Why:** Enables exporting Excel-compatible UTF-8 CSV backups directly to Drive/email/files and importing CSV workout files on mobile and desktop without a backend.
+
+### `fl_chart` (v1.2.0)
+- **Role:** Native Flutter charting library.
+- **Why:** Renders the dual-axis Exercise Progress Chart (total reps as bars, max weight in kg as a line) using `AppTheme` colors without heavy webviews.
+
 ### `sqflite_common_ffi` (v2.4.0, dev dependency)
 - **Role:** Desktop/FFI SQLite driver for running real in-memory SQLite queries inside `flutter test`.
 - **Why:** Allows unit testing database schema, foreign-key cascades, and repository queries without an emulator.

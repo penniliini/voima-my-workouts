@@ -1,5 +1,5 @@
-// Reusable compact card displaying one completed session's date and performed sets
-// for an exercise. Shared between ActiveExerciseCard and ExerciseDetailScreen.
+// Reusable compact card displaying one completed session's date, performed sets,
+// and optional per-set comments. Shared between ActiveExerciseCard and ExerciseDetailScreen.
 
 import 'package:material_ui/material_ui.dart';
 import 'package:voima/domain/logic/workout_formatters.dart';
@@ -32,9 +32,27 @@ class ExerciseSessionCard extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           ...session.sets.map(
-            (s) => Text(
-              '${s.reps} × ${WorkoutFormatters.formatWeight(s.weightKg)} kg',
-              style: theme.textTheme.bodySmall,
+            (s) => Padding(
+              padding: const EdgeInsets.only(bottom: 2),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${s.reps} × ${WorkoutFormatters.formatWeight(s.weightKg)} kg',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                  if (s.notes.isNotEmpty)
+                    Text(
+                      '↳ ${s.notes}',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                        fontStyle: FontStyle.italic,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                ],
+              ),
             ),
           ),
         ],

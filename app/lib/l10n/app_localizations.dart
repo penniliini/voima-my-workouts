@@ -745,6 +745,186 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'All sessions'**
   String get allSessionsTitle;
+
+  /// No description provided for @searchHistoryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search workouts by name...'**
+  String get searchHistoryHint;
+
+  /// No description provided for @noMatchingWorkouts.
+  ///
+  /// In en, this message translates to:
+  /// **'No workouts match your search.'**
+  String get noMatchingWorkouts;
+
+  /// No description provided for @durationShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min'**
+  String durationShort(int minutes);
+
+  /// No description provided for @editPastWorkoutTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit past workout?'**
+  String get editPastWorkoutTitle;
+
+  /// No description provided for @editPastWorkoutConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'You are about to modify a completed workout from history. Are you sure?'**
+  String get editPastWorkoutConfirm;
+
+  /// No description provided for @editPastWorkoutAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit anyway'**
+  String get editPastWorkoutAction;
+
+  /// No description provided for @deleteWorkoutTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete workout'**
+  String get deleteWorkoutTitle;
+
+  /// No description provided for @deleteWorkoutConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete \"{name}\" from history? All recorded sets in this workout will be removed.'**
+  String deleteWorkoutConfirm(String name);
+
+  /// No description provided for @editSetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit set'**
+  String get editSetTitle;
+
+  /// No description provided for @invalidReps.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid number of reps (1 or more).'**
+  String get invalidReps;
+
+  /// No description provided for @invalidWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid weight (0 or more).'**
+  String get invalidWeight;
+
+  /// No description provided for @noSetsInWorkout.
+  ///
+  /// In en, this message translates to:
+  /// **'No sets were recorded in this workout.'**
+  String get noSetsInWorkout;
+
+  /// No description provided for @editingModeActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Editing past workout'**
+  String get editingModeActive;
+
+  /// No description provided for @setCommentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Set comment'**
+  String get setCommentTitle;
+
+  /// No description provided for @setCommentHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Easy, max effort, grip slipped...'**
+  String get setCommentHint;
+
+  /// No description provided for @setCommentTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Add or edit set comment'**
+  String get setCommentTooltip;
+
+  /// No description provided for @dataTransferTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Import & Export'**
+  String get dataTransferTitle;
+
+  /// No description provided for @dataTransferTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Import or export CSV'**
+  String get dataTransferTooltip;
+
+  /// No description provided for @exportCsvTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Export workouts (CSV)'**
+  String get exportCsvTitle;
+
+  /// No description provided for @exportCsvSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Save or share all completed workouts as an Excel-compatible CSV file.'**
+  String get exportCsvSubtitle;
+
+  /// No description provided for @exportCsvEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No completed workouts to export yet.'**
+  String get exportCsvEmpty;
+
+  /// No description provided for @importCsvTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Import workouts (CSV)'**
+  String get importCsvTitle;
+
+  /// No description provided for @importCsvSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Import workout history from a Voima CSV file. Missing exercises and groups are created automatically.'**
+  String get importCsvSubtitle;
+
+  /// No description provided for @importSuccessSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported {sessions} workouts and {sets} sets ({skipped} skipped).'**
+  String importSuccessSummary(int sessions, int sets, int skipped);
+
+  /// No description provided for @importFailedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not import file. Make sure it uses the Voima CSV format.'**
+  String get importFailedMessage;
+
+  /// No description provided for @chartTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Progress'**
+  String get chartTitle;
+
+  /// No description provided for @chartLegendReps.
+  ///
+  /// In en, this message translates to:
+  /// **'Reps'**
+  String get chartLegendReps;
+
+  /// No description provided for @chartLegendWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Max kg'**
+  String get chartLegendWeight;
+
+  /// No description provided for @chartExpandTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Expand full chart'**
+  String get chartExpandTooltip;
+
+  /// No description provided for @chartLastSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'Last {count} sessions'**
+  String chartLastSessions(int count);
 }
 
 class _AppLocalizationsDelegate

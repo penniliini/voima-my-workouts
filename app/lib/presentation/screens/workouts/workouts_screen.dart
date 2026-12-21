@@ -13,6 +13,7 @@ import 'package:voima/presentation/state/exercise_provider.dart';
 import 'package:voima/presentation/state/workout_provider.dart';
 import 'package:voima/presentation/widgets/common/app_button.dart';
 import 'package:voima/presentation/widgets/common/app_card.dart';
+import 'package:voima/presentation/widgets/common/app_page_container.dart';
 import 'package:voima/presentation/widgets/common/confirm_dialog.dart';
 
 class WorkoutsScreen extends StatelessWidget {
@@ -130,9 +131,9 @@ class WorkoutsScreen extends StatelessWidget {
     final latest = workoutProvider.latestCompletedSession;
     final planned = workoutProvider.plannedSessions;
 
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
+    return AppPageContainer(
+      child: ListView(
+        children: [
         if (activeProvider.hasActiveWorkout) ...[
           AppCard.banner(
             context: context,
@@ -308,7 +309,8 @@ class WorkoutsScreen extends StatelessWidget {
               ),
             );
           }),
-      ],
+        ],
+      ),
     );
   }
 }

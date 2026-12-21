@@ -17,23 +17,34 @@ Build a personal, offline-first Flutter gym application with a clean, modular ar
 ## 3. Core Navigation & Screens (4 Main Tabs)
 1. **Workouts (Planned & Active):**
    - **Free Workout** option first: start an ad-hoc workout and add exercises/sets as you go.
-   - List of planned workouts (grouped/categorized, e.g., Legs, Upper, Arms).
+   - List of planned workouts in **creation order**, freely **reorderable via drag-and-drop** (no forced alphabetical sort).
    - Preview a planned workout before starting or going back.
-   - During an active workout: add/remove exercises and sets freely, view each exercise's **latest performance** (date, sets, reps, weights), and open deeper exercise history on demand.
+   - **Active workout (3-state focus layout):**
+     - **Completed exercises:** Collapsed compact row (exercise name only; expandable if needed).
+     - **Current exercise:** Expanded interactive card showing **latest performance** (last date, reps, weight kg), quick link to full exercise history, and editable sets (add/remove sets).
+     - **Upcoming exercises:** Compact row showing **exercise name + set count** (helps estimate remaining time); tap any upcoming exercise to switch to it immediately or reorder mid-workout when equipment is busy.
 2. **History:**
    - Chronological list showing date, time, and workout name.
    - Tap any entry to inspect the full recorded session.
 3. **Build Workout:**
-   - Create and edit planned workout templates from the exercise library.
+   - Create and edit planned workout templates from the exercise library (filterable by user-defined groups, sorted by most-performed first).
+   - Drag-and-drop reordering of exercises inside the template + target set count per exercise.
 4. **Exercises:**
-   - User-defined exercise groups (e.g. Legs, Arms, Back) — no hardcoded preset groups; users create and manage their own groups.
-   - Exercise library: name, group (`group_id`), rest timer (`rest_seconds`), and free-text notes.
+   - User-defined exercise groups (e.g. Legs, Arms, Warm-up, Stretching) — no hardcoded preset groups; users create and manage their own groups.
+   - Exercise library sorted by **most frequently performed first**, filterable by user-defined groups.
+   - Exercise fields: name, group (`group_id`), rest timer (`rest_seconds`), and free-text notes.
    - Per-exercise detail view: latest performance summary, full timestamped history (reps & weights), and a combo progress chart (bars = reps, line = weight over time).
 
-## 4. Relational Data Model (6 Tables)
+## 4. Relational Data Model (7 Tables)
 1. `exercise_groups`: `id`, `name`, `created_at` (fully user-defined, no hardcoded defaults)
-2. `exercises`: `id`, `group_id` (nullable FK → `exercise_groups`, `ON DELETE SET NULL`), `name`, `rest_seconds`, `notes`, `created_at`
-3. `workout_templates`: `id`, `name`, `notes`, `created_at`
-4. `template_exercises`: `id`, `template_id`, `exercise_id`, `sort_order`, `target_sets`
-5. `workout_sessions`: `id`, `template_id` (nullable FK for Free Workout), `name`, `started_at`, `finished_at`, `notes`
-6. `workout_sets`: `id`, `session_id`, `exercise_id`, `exercise_order`, `set_number`, `reps`, `weight_kg`, `performed_at`
+2. `exercises`: `id`, `name`, `rest_seconds`, `notes`, `created_at`
+3. `exercise_group_links`: `exercise_id` (FK CASCADE), `group_id` (FK CASCADE) — many-to-many
+4. `workout_templates`: `id`, `name`, `notes`, `sort_order`, `created_at`
+5. `template_exercises`: `id`, `template_id`, `exercise_id`, `sort_order`, `target_sets`
+6. `workout_sessions`: `id`, `template_id` (nullable FK for Free Workout), `name`, `planned_for` (nullable), `started_at` (nullable), `finished_at` (nullable), `notes`
+7. `workout_sets`: `id`, `session_id`, `exercise_id`, `exercise_order`, `set_number`, `reps`, `weight_kg`, `performed_at`
+
+## 5. Platform Scope & Data Portability
+- **Primary target:** Mobile (Android / iOS), offline-first with local SQLite storage and zero backend/cloud infrastructure.
+- **Planned desktop companion (Windows / Linux / macOS):** Reuse the exact same Flutter codebase on desktop via `sqflite_common_ffi` for convenient workout planning, larger-screen chart/history inspection, and preparing/importing spreadsheets.
+- **Device-to-device sync without a server:** Export/import via open `.csv` / `.xlsx` files (portable backup and easy transfer between desktop and phone).

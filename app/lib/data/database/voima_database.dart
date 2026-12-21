@@ -9,7 +9,7 @@ class VoimaDatabase {
   VoimaDatabase._();
 
   static const String _databaseName = 'voima.db';
-  static const int _databaseVersion = 4;
+  static const int _databaseVersion = 5;
 
   /// Opens the persistent on-device SQLite database.
   static Future<Database> open() async {
@@ -30,6 +30,7 @@ class VoimaDatabase {
       inMemoryDatabasePath,
       options: OpenDatabaseOptions(
         version: _databaseVersion,
+        singleInstance: false,
         onConfigure: _onConfigure,
         onCreate: _onCreate,
         onUpgrade: _onUpgrade,
@@ -119,7 +120,8 @@ class VoimaDatabase {
         set_number INTEGER NOT NULL,
         reps INTEGER NOT NULL,
         weight_kg REAL NOT NULL,
-        performed_at TEXT NOT NULL
+        performed_at TEXT NOT NULL,
+        notes TEXT NOT NULL DEFAULT ''
       )
     ''');
 
@@ -211,6 +213,14 @@ class VoimaDatabase {
           'ALTER TABLE workout_sessions_new RENAME TO workout_sessions',
         );
         await db.execute('PRAGMA foreign_keys = ON');
+      }
+    }
+    if (oldVersion < 5) {
+      final setCols = await db.rawQuery('PRAGMA table_info(workout_sets)');
+      if (!setCols.any((c) => c['name'] == 'notes')) {
+        await db.execute(
+          "ALTER TABLE workout_sets ADD COLUMN notes TEXT NOT NULL DEFAULT ''",
+        );
       }
     }
   }

@@ -201,5 +201,69 @@
       }
     }
   },
-  "allSessionsTitle": "All sessions"
+  "allSessionsTitle": "All sessions",
+  "searchHistoryHint": "Search workouts by name...",
+  "noMatchingWorkouts": "No workouts match your search.",
+  "durationShort": "{minutes} min",
+  "@durationShort": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "editPastWorkoutTitle": "Edit past workout?",
+  "editPastWorkoutConfirm": "You are about to modify a completed workout from history. Are you sure?",
+  "editPastWorkoutAction": "Edit anyway",
+  "deleteWorkoutTitle": "Delete workout",
+  "deleteWorkoutConfirm": "Delete \"{name}\" from history? All recorded sets in this workout will be removed.",
+  "@deleteWorkoutConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "editSetTitle": "Edit set",
+  "invalidReps": "Enter a valid number of reps (1 or more).",
+  "invalidWeight": "Enter a valid weight (0 or more).",
+  "noSetsInWorkout": "No sets were recorded in this workout.",
+  "editingModeActive": "Editing past workout",
+  "setCommentTitle": "Set comment",
+  "setCommentHint": "e.g. Easy, max effort, grip slipped...",
+  "setCommentTooltip": "Add or edit set comment",
+  "dataTransferTitle": "Import & Export",
+  "dataTransferTooltip": "Import or export CSV",
+  "exportCsvTitle": "Export workouts (CSV)",
+  "exportCsvSubtitle": "Save or share all completed workouts as an Excel-compatible CSV file.",
+  "exportCsvEmpty": "No completed workouts to export yet.",
+  "importCsvTitle": "Import workouts (CSV)",
+  "importCsvSubtitle": "Import workout history from a Voima CSV file. Missing exercises and groups are created automatically.",
+  "importSuccessSummary": "Imported {sessions} workouts and {sets} sets ({skipped} skipped).",
+  "@importSuccessSummary": {
+    "placeholders": {
+      "sessions": {
+        "type": "int"
+      },
+      "sets": {
+        "type": "int"
+      },
+      "skipped": {
+        "type": "int"
+      }
+    }
+  },
+  "importFailedMessage": "Could not import file. Make sure it uses the Voima CSV format.",
+  "chartTitle": "Progress",
+  "chartLegendReps": "Reps",
+  "chartLegendWeight": "Max kg",
+  "chartExpandTooltip": "Expand full chart",
+  "chartLastSessions": "Last {count} sessions",
+  "@chartLastSessions": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

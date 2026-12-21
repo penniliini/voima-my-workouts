@@ -385,4 +385,106 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get allSessionsTitle => 'Kaikki treenikerrat';
+
+  @override
+  String get searchHistoryHint => 'Hae treeniä nimellä...';
+
+  @override
+  String get noMatchingWorkouts => 'Hakua vastaavia treenejä ei löytynyt.';
+
+  @override
+  String durationShort(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String get editPastWorkoutTitle => 'Muokkaatko mennyttä treeniä?';
+
+  @override
+  String get editPastWorkoutConfirm =>
+      'Olet muuttamassa historiaan tallennettua treeniä. Oletko varma?';
+
+  @override
+  String get editPastWorkoutAction => 'Muokkaa';
+
+  @override
+  String get deleteWorkoutTitle => 'Poista treeni';
+
+  @override
+  String deleteWorkoutConfirm(String name) {
+    return 'Poistetaanko \"$name\" historiasta? Myös kaikki treenin sarjat poistuvat.';
+  }
+
+  @override
+  String get editSetTitle => 'Muokkaa sarjaa';
+
+  @override
+  String get invalidReps => 'Anna kelvollinen toistomäärä (vähintään 1).';
+
+  @override
+  String get invalidWeight => 'Anna kelvollinen paino (vähintään 0).';
+
+  @override
+  String get noSetsInWorkout => 'Tähän treeniin ei kirjattu sarjoja.';
+
+  @override
+  String get editingModeActive => 'Muokataan mennyttä treeniä';
+
+  @override
+  String get setCommentTitle => 'Sarjan kommentti';
+
+  @override
+  String get setCommentHint => 'esim. Kevyt, ihan maksimi, ote lipesi...';
+
+  @override
+  String get setCommentTooltip => 'Lisää tai muokkaa sarjan kommenttia';
+
+  @override
+  String get dataTransferTitle => 'Tuonti & Vienti';
+
+  @override
+  String get dataTransferTooltip => 'Tuo tai vie CSV-tiedosto';
+
+  @override
+  String get exportCsvTitle => 'Vie treenit (CSV)';
+
+  @override
+  String get exportCsvSubtitle =>
+      'Tallenna tai jaa kaikki valmiit treenit Excel-yhteensopivana CSV-tiedostona.';
+
+  @override
+  String get exportCsvEmpty => 'Ei vielä valmiita treenejä vietäväksi.';
+
+  @override
+  String get importCsvTitle => 'Tuo treenit (CSV)';
+
+  @override
+  String get importCsvSubtitle =>
+      'Tuo treenihistoria Voima CSV -tiedostosta. Puuttuvat liikkeet ja ryhmät luodaan automaattisesti.';
+
+  @override
+  String importSuccessSummary(int sessions, int sets, int skipped) {
+    return 'Tuotiin $sessions treeniä ja $sets sarjaa ($skipped ohitettu).';
+  }
+
+  @override
+  String get importFailedMessage =>
+      'Tiedoston tuonti epäonnistui. Varmista että tiedosto on Voima CSV -muodossa.';
+
+  @override
+  String get chartTitle => 'Kehitys';
+
+  @override
+  String get chartLegendReps => 'Toistot';
+
+  @override
+  String get chartLegendWeight => 'Max kg';
+
+  @override
+  String get chartExpandTooltip => 'Laajenna koko kaavio';
+
+  @override
+  String chartLastSessions(int count) {
+    return 'Viimeiset $count treeniä';
+  }
 }

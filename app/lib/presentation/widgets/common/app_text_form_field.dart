@@ -15,6 +15,7 @@ class AppTextFormField extends StatelessWidget {
     this.keyboardType = TextInputType.text,
     this.textCapitalization = TextCapitalization.sentences,
     this.maxLines = 1,
+    this.maxLength,
     this.autofocus = false,
     this.validator,
     this.onChanged,
@@ -30,6 +31,7 @@ class AppTextFormField extends StatelessWidget {
   final TextInputType keyboardType;
   final TextCapitalization textCapitalization;
   final int maxLines;
+  final int? maxLength;
   final bool autofocus;
   final String? Function(String?)? validator;
   final ValueChanged<String>? onChanged;
@@ -44,6 +46,7 @@ class AppTextFormField extends StatelessWidget {
       keyboardType: keyboardType,
       textCapitalization: textCapitalization,
       maxLines: maxLines,
+      maxLength: maxLength,
       validator: validator,
       onChanged: onChanged,
       onFieldSubmitted: onFieldSubmitted,

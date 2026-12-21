@@ -11,6 +11,7 @@ import 'package:voima/presentation/screens/exercises/exercise_form_sheet.dart';
 import 'package:voima/presentation/state/exercise_provider.dart';
 import 'package:voima/presentation/widgets/common/app_button.dart';
 import 'package:voima/presentation/widgets/common/app_card.dart';
+import 'package:voima/presentation/widgets/common/app_page_container.dart';
 import 'package:voima/presentation/widgets/common/empty_state_view.dart';
 import 'package:voima/presentation/widgets/common/group_filter_dropdown.dart';
 
@@ -24,45 +25,39 @@ class ExercisesScreen extends StatelessWidget {
     final exercises = provider.filteredExercises;
     final hasUngrouped = provider.allExercises.any((e) => e.groupIds.isEmpty);
 
-    return Column(
-      children: [
-        if (provider.groups.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-            child: GroupFilterDropdown(
+    return AppPageContainer(
+      header: provider.groups.isNotEmpty
+          ? GroupFilterDropdown(
               groups: provider.groups,
               selectedGroupId: provider.selectedGroupId,
               ungroupedValue: ExerciseProvider.ungroupedFilterId,
               includeUngrouped: hasUngrouped,
               onChanged: provider.selectGroup,
-            ),
-          ),
-        Expanded(
-          child: exercises.isEmpty
-              ? EmptyStateView(
-                  icon: Icons.category_outlined,
-                  title: l10n.exercisesTitle,
-                  subtitle: l10n.exercisesEmptySubtitle,
-                  action: AppButton(
-                    label: l10n.addExercise,
-                    icon: Icons.add,
-                    isFullWidth: false,
-                    onPressed: () => ExerciseFormSheet.show(
-                      context,
-                      initialGroupId: provider.selectedGroupId,
-                    ),
-                  ),
-                )
-              : ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 88),
-                  itemCount: exercises.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 8),
-                  itemBuilder: (context, index) => _ExerciseCard(
-                    exercise: exercises[index],
-                  ),
+            )
+          : null,
+      child: exercises.isEmpty
+          ? EmptyStateView(
+              icon: Icons.category_outlined,
+              title: l10n.exercisesTitle,
+              subtitle: l10n.exercisesEmptySubtitle,
+              action: AppButton(
+                label: l10n.addExercise,
+                icon: Icons.add,
+                isFullWidth: false,
+                onPressed: () => ExerciseFormSheet.show(
+                  context,
+                  initialGroupId: provider.selectedGroupId,
                 ),
-        ),
-      ],
+              ),
+            )
+          : ListView.separated(
+              padding: const EdgeInsets.only(bottom: 72),
+              itemCount: exercises.length,
+              separatorBuilder: (_, _) => const SizedBox(height: 8),
+              itemBuilder: (context, index) => _ExerciseCard(
+                exercise: exercises[index],
+              ),
+            ),
     );
   }
 }

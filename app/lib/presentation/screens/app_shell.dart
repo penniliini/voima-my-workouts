@@ -10,6 +10,7 @@ import 'package:voima/presentation/screens/history/history_screen.dart';
 import 'package:voima/presentation/screens/templates/templates_screen.dart';
 import 'package:voima/presentation/screens/workouts/workouts_screen.dart';
 import 'package:voima/presentation/state/exercise_provider.dart';
+import 'package:voima/presentation/widgets/common/data_transfer_sheet.dart';
 
 /// Shared root scaffold hosting the 4 main navigation tabs.
 class AppShell extends StatefulWidget {
@@ -46,6 +47,13 @@ class _AppShellState extends State<AppShell> {
     return Scaffold(
       appBar: AppBar(
         title: Text(_titleForIndex(_selectedIndex, l10n)),
+        actions: [
+          IconButton(
+            tooltip: l10n.dataTransferTooltip,
+            onPressed: () => DataTransferSheet.show(context),
+            icon: const Icon(Icons.import_export),
+          ),
+        ],
       ),
       body: IndexedStack(
         index: _selectedIndex,

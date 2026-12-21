@@ -14,6 +14,7 @@ import 'package:voima/presentation/state/exercise_provider.dart';
 import 'package:voima/presentation/state/workout_provider.dart';
 import 'package:voima/presentation/widgets/common/app_button.dart';
 import 'package:voima/presentation/widgets/common/app_card.dart';
+import 'package:voima/presentation/widgets/common/app_page_container.dart';
 
 class TemplateDetailScreen extends StatelessWidget {
   const TemplateDetailScreen({
@@ -84,12 +85,13 @@ class TemplateDetailScreen extends StatelessWidget {
           ),
         ],
       ),
-      body: Column(
-        children: [
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
+      body: AppPageContainer(
+        bottomPadding: 0,
+        child: Column(
+          children: [
+            Expanded(
+              child: ListView(
+                children: [
                 if (template.notes.isNotEmpty) ...[
                   AppCard(
                     child: Column(
@@ -164,18 +166,19 @@ class TemplateDetailScreen extends StatelessWidget {
               ],
             ),
           ),
-          SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: AppButton(
-                label: l10n.startWorkout,
-                icon: Icons.play_arrow,
-                onPressed: () => _startWorkout(context, template),
+            SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: AppButton(
+                  label: l10n.startWorkout,
+                  icon: Icons.play_arrow,
+                  onPressed: () => _startWorkout(context, template),
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

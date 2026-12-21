@@ -5,8 +5,8 @@
 ```mermaid
 flowchart TD
     subgraph Presentation["Presentation Layer (Flutter UI)"]
-        AppShell["AppShell (4 Tabs)"]
-        Screens["Screens: Workouts, History, Build, Exercises"]
+        AppShell["AppShell (4 Tabs: Workouts, History, Templates, Exercises)"]
+        Screens["Screens (workouts/, history/, templates/, exercises/)"]
         Widgets["Shared Widgets (common/, charts/)"]
         State["State (Provider: ExerciseProvider, WorkoutProvider)"]
         Theme["AppTheme (Light / Dark)"]
@@ -19,7 +19,7 @@ flowchart TD
     end
 
     subgraph Data["Data Layer (Persistence & File I/O)"]
-        DB["VoimaDatabase (SQLite / sqflite)"]
+        DB["VoimaDatabase (SQLite — 7 Tables)"]
         RepoImpl["SQLite Repositories"]
         Transfer["Excel (.xlsx) / CSV (.csv) + share_plus"]
     end
@@ -38,11 +38,12 @@ flowchart TD
     Transfer --> RepoContracts
 ```
 
-## 2. Relational Database Schema (SQLite — 6 Tables)
+## 2. Relational Database Schema (SQLite — 7 Tables)
 
 ```mermaid
 erDiagram
-    EXERCISE_GROUPS ||--o{ EXERCISES : "categorizes (ON DELETE SET NULL)"
+    EXERCISE_GROUPS ||--o{ EXERCISE_GROUP_LINKS : "linked via (ON DELETE CASCADE)"
+    EXERCISES ||--o{ EXERCISE_GROUP_LINKS : "belongs to many (ON DELETE CASCADE)"
     WORKOUT_TEMPLATES ||--o{ TEMPLATE_EXERCISES : "contains (ON DELETE CASCADE)"
     EXERCISES ||--o{ TEMPLATE_EXERCISES : "referenced by"
     WORKOUT_TEMPLATES ||--o{ WORKOUT_SESSIONS : "starts from (nullable / Free Workout)"
@@ -57,17 +58,22 @@ erDiagram
 
     EXERCISES {
         int id PK
-        int group_id FK "nullable"
         string name
         int rest_seconds "nullable"
         string notes
         string created_at
     }
 
+    EXERCISE_GROUP_LINKS {
+        int exercise_id PK,FK
+        int group_id PK,FK
+    }
+
     WORKOUT_TEMPLATES {
         int id PK
         string name
         string notes
+        int sort_order
         string created_at
     }
 
@@ -83,8 +89,9 @@ erDiagram
         int id PK
         int template_id FK "nullable (Free Workout)"
         string name
-        string started_at
-        string finished_at "nullable (Active)"
+        string planned_for "nullable (Scheduled)"
+        string started_at "nullable (Active)"
+        string finished_at "nullable (Completed)"
         string notes
     }
 
@@ -116,13 +123,13 @@ app/lib/
 │   ├── theme/           # Material 3 Light & Dark themes
 │   ├── state/           # Provider ChangeNotifiers
 │   ├── widgets/
-│   │   ├── common/      # Shared dialogs, empty states, buttons
+│   │   ├── common/      # AppPrimaryButton, GroupFilterDropdown, ConfirmDialog, EmptyStateView
 │   │   └── charts/      # Dual-axis reps/weight progress chart
 │   └── screens/
 │       ├── app_shell.dart
-│       ├── workouts/    # Planned workouts, Free Workout, Active workout
+│       ├── workouts/    # Latest workout, scheduled workouts, Free Workout, Active workout
 │       ├── history/     # Completed sessions list & session detail
-│       ├── builder/     # Create & edit workout templates
-│       └── exercises/   # Groups, exercise library, exercise detail
+│       ├── templates/   # Workout programs list (reorderable) & template editor
+│       └── exercises/   # Exercise library (dropdown filter), multi-group form, detail
 └── l10n/                # app_en.arb, app_fi.arb
 ```

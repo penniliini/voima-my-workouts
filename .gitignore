@@ -17,3 +17,7 @@ app/coverage/
 *.iml
 .DS_Store
 Thumbs.db
+
+Salikehitys.xlsx
+Salikehitys - Treenit.csv
+Salikehitys_voima_import.csv

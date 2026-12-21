@@ -233,8 +233,9 @@ class SqliteWorkoutRepository implements WorkoutRepository {
       'reps': set.reps,
       'weight_kg': set.weightKg,
       'performed_at': set.performedAt.toUtc().toIso8601String(),
+      'notes': set.notes.trim(),
     });
-    return set.copyWith(id: id);
+    return set.copyWith(id: id, notes: set.notes.trim());
   }
 
   @override
@@ -247,6 +248,7 @@ class SqliteWorkoutRepository implements WorkoutRepository {
         'reps': set.reps,
         'weight_kg': set.weightKg,
         'performed_at': set.performedAt.toUtc().toIso8601String(),
+        'notes': set.notes.trim(),
       },
       where: 'id = ?',
       whereArgs: [set.id],
@@ -376,6 +378,7 @@ class SqliteWorkoutRepository implements WorkoutRepository {
       reps: row['reps']! as int,
       weightKg: (row['weight_kg']! as num).toDouble(),
       performedAt: DateTime.parse(row['performed_at']! as String),
+      notes: (row['notes'] as String?) ?? '',
     );
   }
 }

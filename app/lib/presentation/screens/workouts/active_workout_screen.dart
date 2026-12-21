@@ -258,12 +258,13 @@ class ActiveWorkoutScreen extends StatelessWidget {
                     block: allBlocks[activeIdx],
                     exercise: exerciseProvider
                         .exerciseById(allBlocks[activeIdx].exerciseId),
-                    onUpdateSet: (setIdx, {reps, weightKg}) {
+                    onUpdateSet: (setIdx, {reps, weightKg, notes}) {
                       activeProvider.updateSet(
                         activeIdx,
                         setIdx,
                         reps: reps,
                         weightKg: weightKg,
+                        notes: notes,
                       );
                     },
                     onAddSet: () => activeProvider.addSet(activeIdx),

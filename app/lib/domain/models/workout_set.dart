@@ -1,4 +1,6 @@
-/// Single performed set recorded inside a [WorkoutSession].
+// Pure Dart domain model representing a single performed set inside a WorkoutSession,
+// including optional short feedback notes (max 120 chars) for review and AI coaching.
+
 class WorkoutSet {
   const WorkoutSet({
     this.id,
@@ -9,7 +11,10 @@ class WorkoutSet {
     required this.reps,
     required this.weightKg,
     required this.performedAt,
+    this.notes = '',
   });
+
+  static const int maxNotesLength = 120;
 
   final int? id;
   final int sessionId;
@@ -19,6 +24,7 @@ class WorkoutSet {
   final int reps;
   final double weightKg;
   final DateTime performedAt;
+  final String notes;
 
   WorkoutSet copyWith({
     int? id,
@@ -29,6 +35,7 @@ class WorkoutSet {
     int? reps,
     double? weightKg,
     DateTime? performedAt,
+    String? notes,
   }) {
     return WorkoutSet(
       id: id ?? this.id,
@@ -39,6 +46,7 @@ class WorkoutSet {
       reps: reps ?? this.reps,
       weightKg: weightKg ?? this.weightKg,
       performedAt: performedAt ?? this.performedAt,
+      notes: notes ?? this.notes,
     );
   }
 
@@ -54,7 +62,8 @@ class WorkoutSet {
           setNumber == other.setNumber &&
           reps == other.reps &&
           weightKg == other.weightKg &&
-          performedAt == other.performedAt;
+          performedAt == other.performedAt &&
+          notes == other.notes;
 
   @override
   int get hashCode => Object.hash(
@@ -66,5 +75,6 @@ class WorkoutSet {
         reps,
         weightKg,
         performedAt,
+        notes,
       );
 }

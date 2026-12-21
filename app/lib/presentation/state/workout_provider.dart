@@ -1,13 +1,13 @@
 // Manages reactive state for workout templates, drag-and-drop ordering,
-// and planned/latest workout session summaries.
+// planned sessions, and completed workout history (including past-session edits).
 
 import 'package:flutter/foundation.dart';
 import 'package:voima/domain/models/template_exercise.dart';
 import 'package:voima/domain/models/workout_session.dart';
+import 'package:voima/domain/models/workout_set.dart';
 import 'package:voima/domain/models/workout_template.dart';
 import 'package:voima/domain/repositories/workout_repository.dart';
 
-/// Reactive state holder for workout templates and session summaries.
 class WorkoutProvider extends ChangeNotifier {
   WorkoutProvider({
     required WorkoutRepository workoutRepository,
@@ -18,16 +18,34 @@ class WorkoutProvider extends ChangeNotifier {
   List<WorkoutTemplate> _templates = const [];
   Map<int, List<TemplateExercise>> _templateExercisesById = const {};
   List<WorkoutSession> _plannedSessions = const [];
+  List<WorkoutSession> _completedSessions = const [];
   WorkoutSession? _latestCompletedSession;
   bool _isLoading = false;
 
   List<WorkoutTemplate> get templates => _templates;
   List<WorkoutSession> get plannedSessions => _plannedSessions;
+  List<WorkoutSession> get completedSessions => _completedSessions;
   WorkoutSession? get latestCompletedSession => _latestCompletedSession;
   bool get isLoading => _isLoading;
 
   List<TemplateExercise> exercisesForTemplate(int templateId) {
     return _templateExercisesById[templateId] ?? const [];
+  }
+
+  /// Filters completed sessions by [query] (case-insensitive substring match on name).
+  List<WorkoutSession> filterCompletedSessions(String query) {
+    final normalized = query.trim().toLowerCase();
+    if (normalized.isEmpty) return _completedSessions;
+    return _completedSessions
+        .where((s) => s.name.toLowerCase().contains(normalized))
+        .toList();
+  }
+
+  WorkoutSession? completedSessionById(int sessionId) {
+    for (final s in _completedSessions) {
+      if (s.id == sessionId) return s;
+    }
+    return null;
   }
 
   Future<void> loadAll() async {
@@ -44,7 +62,9 @@ class WorkoutProvider extends ChangeNotifier {
     }
     _templateExercisesById = map;
     _plannedSessions = await _workoutRepo.getPlannedSessions();
-    _latestCompletedSession = await _workoutRepo.getLatestCompletedSession();
+    _completedSessions = await _workoutRepo.getCompletedSessions();
+    _latestCompletedSession =
+        _completedSessions.isNotEmpty ? _completedSessions.first : null;
 
     _isLoading = false;
     notifyListeners();
@@ -117,5 +137,56 @@ class WorkoutProvider extends ChangeNotifier {
 
     final orderedIds = _templates.map((t) => t.id!).toList();
     await _workoutRepo.reorderTemplates(orderedIds);
+  }
+
+  Future<List<WorkoutSet>> getSetsForSession(int sessionId) {
+    return _workoutRepo.getSetsForSession(sessionId);
+  }
+
+  /// Updates a past session's start timestamp (must not be in the future).
+  /// Preserves original duration if finishedAt exists, clamped to `now`.
+  Future<bool> updateSessionStartTime(
+    WorkoutSession session,
+    DateTime newStartedAt,
+  ) async {
+    final now = DateTime.now();
+    if (newStartedAt.isAfter(now)) return false;
+
+    DateTime? newFinishedAt = session.finishedAt;
+    if (session.startedAt != null && session.finishedAt != null) {
+      final originalDuration =
+          session.finishedAt!.difference(session.startedAt!);
+      final shiftedEnd = newStartedAt.add(
+        originalDuration.isNegative ? Duration.zero : originalDuration,
+      );
+      newFinishedAt = shiftedEnd.isAfter(now) ? now : shiftedEnd;
+    }
+
+    await _workoutRepo.updateSession(
+      session.copyWith(startedAt: newStartedAt, finishedAt: newFinishedAt),
+    );
+    await loadAll();
+    return true;
+  }
+
+  Future<void> updateLoggedSet(WorkoutSet updatedSet) async {
+    await _workoutRepo.updateSet(updatedSet);
+    notifyListeners();
+  }
+
+  Future<WorkoutSet> addLoggedSet(WorkoutSet newSet) async {
+    final saved = await _workoutRepo.addSet(newSet);
+    notifyListeners();
+    return saved;
+  }
+
+  Future<void> deleteLoggedSet(int setId) async {
+    await _workoutRepo.deleteSet(setId);
+    notifyListeners();
+  }
+
+  Future<void> deleteCompletedSession(int sessionId) async {
+    await _workoutRepo.deleteSession(sessionId);
+    await loadAll();
   }
 }

@@ -383,4 +383,106 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get allSessionsTitle => 'All sessions';
+
+  @override
+  String get searchHistoryHint => 'Search workouts by name...';
+
+  @override
+  String get noMatchingWorkouts => 'No workouts match your search.';
+
+  @override
+  String durationShort(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String get editPastWorkoutTitle => 'Edit past workout?';
+
+  @override
+  String get editPastWorkoutConfirm =>
+      'You are about to modify a completed workout from history. Are you sure?';
+
+  @override
+  String get editPastWorkoutAction => 'Edit anyway';
+
+  @override
+  String get deleteWorkoutTitle => 'Delete workout';
+
+  @override
+  String deleteWorkoutConfirm(String name) {
+    return 'Delete \"$name\" from history? All recorded sets in this workout will be removed.';
+  }
+
+  @override
+  String get editSetTitle => 'Edit set';
+
+  @override
+  String get invalidReps => 'Enter a valid number of reps (1 or more).';
+
+  @override
+  String get invalidWeight => 'Enter a valid weight (0 or more).';
+
+  @override
+  String get noSetsInWorkout => 'No sets were recorded in this workout.';
+
+  @override
+  String get editingModeActive => 'Editing past workout';
+
+  @override
+  String get setCommentTitle => 'Set comment';
+
+  @override
+  String get setCommentHint => 'e.g. Easy, max effort, grip slipped...';
+
+  @override
+  String get setCommentTooltip => 'Add or edit set comment';
+
+  @override
+  String get dataTransferTitle => 'Import & Export';
+
+  @override
+  String get dataTransferTooltip => 'Import or export CSV';
+
+  @override
+  String get exportCsvTitle => 'Export workouts (CSV)';
+
+  @override
+  String get exportCsvSubtitle =>
+      'Save or share all completed workouts as an Excel-compatible CSV file.';
+
+  @override
+  String get exportCsvEmpty => 'No completed workouts to export yet.';
+
+  @override
+  String get importCsvTitle => 'Import workouts (CSV)';
+
+  @override
+  String get importCsvSubtitle =>
+      'Import workout history from a Voima CSV file. Missing exercises and groups are created automatically.';
+
+  @override
+  String importSuccessSummary(int sessions, int sets, int skipped) {
+    return 'Imported $sessions workouts and $sets sets ($skipped skipped).';
+  }
+
+  @override
+  String get importFailedMessage =>
+      'Could not import file. Make sure it uses the Voima CSV format.';
+
+  @override
+  String get chartTitle => 'Progress';
+
+  @override
+  String get chartLegendReps => 'Reps';
+
+  @override
+  String get chartLegendWeight => 'Max kg';
+
+  @override
+  String get chartExpandTooltip => 'Expand full chart';
+
+  @override
+  String chartLastSessions(int count) {
+    return 'Last $count sessions';
+  }
 }

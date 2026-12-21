@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'package:voima/data/database/voima_database.dart';
 import 'package:voima/data/repositories/sqlite_exercise_repository.dart';
 import 'package:voima/data/repositories/sqlite_workout_repository.dart';
+import 'package:voima/data/transfer/workout_transfer_service.dart';
 import 'package:voima/domain/repositories/exercise_repository.dart';
 import 'package:voima/domain/repositories/workout_repository.dart';
 import 'package:voima/l10n/app_localizations.dart';
@@ -45,6 +46,12 @@ class VoimaApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
+        Provider<WorkoutTransferService>.value(
+          value: WorkoutTransferService(
+            exerciseRepository: exerciseRepository,
+            workoutRepository: workoutRepository,
+          ),
+        ),
         ChangeNotifierProvider(
           create: (_) => ExerciseProvider(
             exerciseRepository: exerciseRepository,

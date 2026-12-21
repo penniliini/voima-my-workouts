@@ -5,6 +5,8 @@ import 'package:voima/data/repositories/sqlite_exercise_repository.dart';
 import 'package:voima/data/repositories/sqlite_workout_repository.dart';
 import 'package:voima/domain/models/exercise.dart';
 import 'package:voima/domain/models/template_exercise.dart';
+import 'package:voima/domain/models/workout_session.dart';
+import 'package:voima/domain/models/workout_set.dart';
 import 'package:voima/presentation/state/workout_provider.dart';
 
 void main() {
@@ -12,13 +14,15 @@ void main() {
 
   late Database db;
   late SqliteExerciseRepository exerciseRepo;
+  late SqliteWorkoutRepository workoutRepo;
   late WorkoutProvider provider;
 
   setUp(() async {
     db = await VoimaDatabase.openInMemory(databaseFactoryFfi);
     exerciseRepo = SqliteExerciseRepository(db);
+    workoutRepo = SqliteWorkoutRepository(db);
     provider = WorkoutProvider(
-      workoutRepository: SqliteWorkoutRepository(db),
+      workoutRepository: workoutRepo,
     );
     await provider.loadAll();
   });
@@ -63,6 +67,77 @@ void main() {
 
       await provider.deleteTemplate(second.id!);
       expect(provider.templates.map((t) => t.name), ['Leg Day']);
+    });
+
+    test(
+        'filters completed history, edits past sets/timestamps, and rejects future timestamps',
+        () async {
+      final squat = await exerciseRepo.createExercise(
+        Exercise(name: 'Back Squat', createdAt: DateTime.utc(2026, 12, 1)),
+      );
+      final day1 = DateTime.now().subtract(const Duration(days: 3));
+      final day2 = DateTime.now().subtract(const Duration(days: 1));
+
+      final s1 = await workoutRepo.createSession(
+        WorkoutSession(
+          name: 'Leg Day A',
+          startedAt: day1,
+          finishedAt: day1.add(const Duration(minutes: 50)),
+        ),
+      );
+      final s2 = await workoutRepo.createSession(
+        WorkoutSession(
+          name: 'Upper Body',
+          startedAt: day2,
+          finishedAt: day2.add(const Duration(minutes: 40)),
+        ),
+      );
+
+      final savedSet = await workoutRepo.addSet(
+        WorkoutSet(
+          sessionId: s1.id!,
+          exerciseId: squat.id!,
+          exerciseOrder: 0,
+          setNumber: 1,
+          reps: 8,
+          weightKg: 70.0,
+          performedAt: day1,
+        ),
+      );
+
+      await provider.loadAll();
+      expect(provider.completedSessions.map((s) => s.id), [s2.id, s1.id]);
+      expect(
+        provider.filterCompletedSessions('leg').map((s) => s.name),
+        ['Leg Day A'],
+      );
+
+      // Reject future timestamp, accept past timestamp preserving 50 min duration
+      final futureOk = await provider.updateSessionStartTime(
+        s1,
+        DateTime.now().add(const Duration(hours: 2)),
+      );
+      expect(futureOk, isFalse);
+
+      final earlier = day1.subtract(const Duration(hours: 2));
+      final pastOk = await provider.updateSessionStartTime(s1, earlier);
+      expect(pastOk, isTrue);
+      final updatedS1 = provider.completedSessionById(s1.id!)!;
+      expect(
+        updatedS1.finishedAt!.difference(updatedS1.startedAt!).inMinutes,
+        50,
+      );
+
+      // Edit logged set and delete completed session
+      await provider.updateLoggedSet(
+        savedSet.copyWith(reps: 10, weightKg: 72.5),
+      );
+      final setsAfterEdit = await provider.getSetsForSession(s1.id!);
+      expect(setsAfterEdit.first.reps, 10);
+      expect(setsAfterEdit.first.weightKg, 72.5);
+
+      await provider.deleteCompletedSession(s2.id!);
+      expect(provider.completedSessions.map((s) => s.id), [s1.id]);
     });
   });
 }

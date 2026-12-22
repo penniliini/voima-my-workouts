@@ -2,6 +2,7 @@
 // planned sessions, and completed workout history (including past-session edits).
 
 import 'package:flutter/foundation.dart';
+import 'package:voima/domain/logic/workout_formatters.dart';
 import 'package:voima/domain/models/template_exercise.dart';
 import 'package:voima/domain/models/workout_session.dart';
 import 'package:voima/domain/models/workout_set.dart';
@@ -19,12 +20,14 @@ class WorkoutProvider extends ChangeNotifier {
   Map<int, List<TemplateExercise>> _templateExercisesById = const {};
   List<WorkoutSession> _plannedSessions = const [];
   List<WorkoutSession> _completedSessions = const [];
+  List<String> _locations = const [];
   WorkoutSession? _latestCompletedSession;
   bool _isLoading = false;
 
   List<WorkoutTemplate> get templates => _templates;
   List<WorkoutSession> get plannedSessions => _plannedSessions;
   List<WorkoutSession> get completedSessions => _completedSessions;
+  List<String> get locations => _locations;
   WorkoutSession? get latestCompletedSession => _latestCompletedSession;
   bool get isLoading => _isLoading;
 
@@ -32,13 +35,24 @@ class WorkoutProvider extends ChangeNotifier {
     return _templateExercisesById[templateId] ?? const [];
   }
 
-  /// Filters completed sessions by [query] (case-insensitive substring match on name).
+  /// Filters completed sessions by [query] across name, location, and date.
   List<WorkoutSession> filterCompletedSessions(String query) {
     final normalized = query.trim().toLowerCase();
     if (normalized.isEmpty) return _completedSessions;
-    return _completedSessions
-        .where((s) => s.name.toLowerCase().contains(normalized))
-        .toList();
+    return _completedSessions.where((s) {
+      if (s.name.toLowerCase().contains(normalized)) return true;
+      if (s.location.toLowerCase().contains(normalized)) return true;
+      final dt = s.startedAt?.toLocal();
+      if (dt != null) {
+        final formatted = WorkoutFormatters.formatDate(dt).toLowerCase();
+        final iso =
+            '${dt.year.toString().padLeft(4, '0')}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')}';
+        if (formatted.contains(normalized) || iso.contains(normalized)) {
+          return true;
+        }
+      }
+      return false;
+    }).toList();
   }
 
   WorkoutSession? completedSessionById(int sessionId) {
@@ -63,6 +77,7 @@ class WorkoutProvider extends ChangeNotifier {
     _templateExercisesById = map;
     _plannedSessions = await _workoutRepo.getPlannedSessions();
     _completedSessions = await _workoutRepo.getCompletedSessions();
+    _locations = await _workoutRepo.getDistinctLocations();
     _latestCompletedSession =
         _completedSessions.isNotEmpty ? _completedSessions.first : null;
 
@@ -96,11 +111,16 @@ class WorkoutProvider extends ChangeNotifier {
   Future<WorkoutSession> scheduleWorkout({
     required WorkoutTemplate template,
     required DateTime plannedFor,
+    String location = '',
   }) async {
+    final trimmedLocation = location.trim();
     final created = await _workoutRepo.createSession(
       WorkoutSession(
         templateId: template.id,
         name: template.name,
+        location: trimmedLocation.length > WorkoutSession.maxLocationLength
+            ? trimmedLocation.substring(0, WorkoutSession.maxLocationLength)
+            : trimmedLocation,
         plannedFor: plannedFor,
       ),
     );
@@ -167,6 +187,18 @@ class WorkoutProvider extends ChangeNotifier {
     );
     await loadAll();
     return true;
+  }
+
+  Future<void> updateSessionLocation(
+    WorkoutSession session,
+    String location,
+  ) async {
+    final trimmed = location.trim();
+    final safeLocation = trimmed.length > WorkoutSession.maxLocationLength
+        ? trimmed.substring(0, WorkoutSession.maxLocationLength)
+        : trimmed;
+    await _workoutRepo.updateSession(session.copyWith(location: safeLocation));
+    await loadAll();
   }
 
   Future<void> updateLoggedSet(WorkoutSet updatedSet) async {

@@ -387,7 +387,10 @@ class AppLocalizationsFi extends AppLocalizations {
   String get allSessionsTitle => 'Kaikki treenikerrat';
 
   @override
-  String get searchHistoryHint => 'Hae treeniä nimellä...';
+  String get searchHistoryHint => 'Hae treenin, paikan tai päivän mukaan...';
+
+  @override
+  String get searchExercisesHint => 'Hae liikettä...';
 
   @override
   String get noMatchingWorkouts => 'Hakua vastaavia treenejä ei löytynyt.';
@@ -487,4 +490,46 @@ class AppLocalizationsFi extends AppLocalizations {
   String chartLastSessions(int count) {
     return 'Viimeiset $count treeniä';
   }
+
+  @override
+  String get locationLabel => 'Paikka (valinnainen)';
+
+  @override
+  String get locationHint => 'esim. Kotisali, Vieras sali...';
+
+  @override
+  String get editLocation => 'Treenin paikka';
+
+  @override
+  String get noLocationSet => 'Lisää paikka';
+
+  @override
+  String get metricTypeLabel => 'Seurantatapa';
+
+  @override
+  String get metricStrength => 'Voima';
+
+  @override
+  String get metricCardio => 'Kardio / Aika';
+
+  @override
+  String get durationMinColumnLabel => 'Min';
+
+  @override
+  String get durationSecColumnLabel => 'Sek';
+
+  @override
+  String get distanceKmColumnLabel => 'km';
+
+  @override
+  String get invalidDuration => 'Anna kelvollinen kesto (vähintään 1 sekunti).';
+
+  @override
+  String get invalidDistance => 'Anna kelvollinen matka (vähintään 0 km).';
+
+  @override
+  String get chartLegendDuration => 'Min';
+
+  @override
+  String get chartLegendDistance => 'km';
 }

@@ -282,6 +282,8 @@ class WorkoutsScreen extends StatelessWidget {
                             Text(
                               [
                                 if (dateText.isNotEmpty) dateText,
+                                if (session.location.isNotEmpty)
+                                  session.location,
                                 if (exerciseCount > 0)
                                   l10n.exercisesCountSummary(exerciseCount),
                               ].join(' · '),

@@ -9,9 +9,11 @@ import 'package:voima/presentation/screens/templates/exercise_picker_sheet.dart'
 import 'package:voima/presentation/screens/workouts/active_exercise_card.dart';
 import 'package:voima/presentation/state/active_workout_provider.dart';
 import 'package:voima/presentation/state/exercise_provider.dart';
+import 'package:voima/presentation/state/workout_provider.dart';
 import 'package:voima/presentation/widgets/common/app_button.dart';
 import 'package:voima/presentation/widgets/common/app_card.dart';
 import 'package:voima/presentation/widgets/common/confirm_dialog.dart';
+import 'package:voima/presentation/widgets/common/location_input.dart';
 
 class ActiveWorkoutScreen extends StatelessWidget {
   const ActiveWorkoutScreen({super.key});
@@ -52,13 +54,29 @@ class ActiveWorkoutScreen extends StatelessWidget {
     }
   }
 
+  Future<void> _editLocation(BuildContext context) async {
+    final activeProvider = context.read<ActiveWorkoutProvider>();
+    final workoutProvider = context.read<WorkoutProvider>();
+    final current = activeProvider.session?.location ?? '';
+    final picked = await LocationPickerDialog.show(
+      context,
+      initialLocation: current,
+      suggestions: workoutProvider.locations,
+    );
+    if (picked == null || !context.mounted) return;
+    await activeProvider.updateLocation(picked);
+    await workoutProvider.loadAll();
+  }
+
   Future<void> _addExercise(BuildContext context) async {
     final activeProvider = context.read<ActiveWorkoutProvider>();
-    final existingIds =
-        activeProvider.exercises.map((e) => e.exerciseId).toSet();
+    final counts = <int, int>{};
+    for (final block in activeProvider.exercises) {
+      counts[block.exerciseId] = (counts[block.exerciseId] ?? 0) + 1;
+    }
     final picked = await ExercisePickerSheet.show(
       context,
-      alreadySelectedIds: existingIds,
+      existingCounts: counts,
     );
     if (picked != null && picked.isNotEmpty && context.mounted) {
       await activeProvider.addExercises(picked);
@@ -139,6 +157,10 @@ class ActiveWorkoutScreen extends StatelessWidget {
     final startedLabel = session.startedAt != null
         ? l10n.startedAtShort(WorkoutFormatters.formatTime(session.startedAt!))
         : '';
+    final subtitleText = [
+      if (startedLabel.isNotEmpty) startedLabel,
+      if (session.location.isNotEmpty) session.location,
+    ].join(' · ');
 
     final allBlocks = activeProvider.exercises;
     final activeIdx = activeProvider.activeExerciseIndex;
@@ -160,16 +182,19 @@ class ActiveWorkoutScreen extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(session.name),
-            if (startedLabel.isNotEmpty)
+            if (subtitleText.isNotEmpty)
               GestureDetector(
                 onTap: () => _editStartTime(context),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      startedLabel,
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: theme.colorScheme.primary,
+                    Flexible(
+                      child: Text(
+                        subtitleText,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: theme.colorScheme.primary,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 4),
@@ -184,6 +209,11 @@ class ActiveWorkoutScreen extends StatelessWidget {
           ],
         ),
         actions: [
+          IconButton(
+            tooltip: l10n.editLocation,
+            onPressed: () => _editLocation(context),
+            icon: const Icon(Icons.location_on_outlined),
+          ),
           IconButton(
             tooltip: l10n.editStartTime,
             onPressed: () => _editStartTime(context),
@@ -253,17 +283,28 @@ class ActiveWorkoutScreen extends StatelessWidget {
                 ],
                 if (activeIdx != null) ...[
                   ActiveExerciseCard(
-                    key: ValueKey('active_${allBlocks[activeIdx].exerciseId}'),
+                    key: ValueKey('active_${allBlocks[activeIdx].instanceId}'),
                     exerciseIndex: activeIdx,
                     block: allBlocks[activeIdx],
                     exercise: exerciseProvider
                         .exerciseById(allBlocks[activeIdx].exerciseId),
-                    onUpdateSet: (setIdx, {reps, weightKg, notes}) {
+                    onUpdateSet: (
+                      setIdx, {
+                      reps,
+                      weightKg,
+                      durationSeconds,
+                      distanceKm,
+                      isCardio = false,
+                      notes,
+                    }) {
                       activeProvider.updateSet(
                         activeIdx,
                         setIdx,
                         reps: reps,
                         weightKg: weightKg,
+                        durationSeconds: durationSeconds,
+                        distanceKm: distanceKm,
+                        isCardio: isCardio,
                         notes: notes,
                       );
                     },

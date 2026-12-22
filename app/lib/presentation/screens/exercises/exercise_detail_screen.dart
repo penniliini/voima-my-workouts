@@ -95,7 +95,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
                             (s) => Padding(
                               padding: const EdgeInsets.only(bottom: 4),
                               child: Text(
-                                '#${s.setNumber}  ${s.reps} × ${WorkoutFormatters.formatWeight(s.weightKg)} kg',
+                                '#${s.setNumber}  ${WorkoutFormatters.formatSetSummary(s)}',
                               ),
                             ),
                           )
@@ -163,6 +163,11 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
                       label: Text(name),
                     ),
                   ),
+                if (exercise.isCardio)
+                  Chip(
+                    avatar: const Icon(Icons.directions_run, size: 18),
+                    label: Text(l10n.metricCardio),
+                  ),
                 if (exercise.restSeconds != null)
                   Chip(
                     avatar: const Icon(Icons.timer_outlined, size: 18),
@@ -206,6 +211,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
                     children: [
                       ExerciseProgressChart(
                         sessionsNewestFirst: allSessions,
+                        metricType: exercise.metricType,
                       ),
                       const SizedBox(height: 14),
                       Row(

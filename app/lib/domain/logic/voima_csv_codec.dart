@@ -1,5 +1,7 @@
 // Pure Dart RFC-4180 CSV encoder and decoder for the Voima workout exchange format.
-// Supports UTF-8 BOM, comma or semicolon delimiters, and Finnish decimal commas.
+// Supports UTF-8 BOM, comma or semicolon delimiters, Finnish decimal commas, and cardio sets.
+
+import 'package:voima/domain/models/exercise.dart';
 
 /// Single flat row in the Voima CSV format (1 row = 1 performed set).
 class VoimaCsvRow {
@@ -7,11 +9,15 @@ class VoimaCsvRow {
     required this.date,
     required this.time,
     required this.workoutName,
+    this.location = '',
     required this.exerciseName,
+    this.metricType = ExerciseMetricType.strength,
     this.groups = const [],
     required this.setNumber,
     required this.reps,
     required this.weightKg,
+    this.durationSeconds,
+    this.distanceKm,
     this.restSeconds,
     this.notes = '',
   });
@@ -22,11 +28,15 @@ class VoimaCsvRow {
   /// Time formatted as `HH:MM` (defaults to `12:00` if omitted on import).
   final String time;
   final String workoutName;
+  final String location;
   final String exerciseName;
+  final ExerciseMetricType metricType;
   final List<String> groups;
   final int setNumber;
   final int reps;
   final double weightKg;
+  final int? durationSeconds;
+  final double? distanceKm;
   final int? restSeconds;
   final String notes;
 
@@ -85,11 +95,15 @@ class VoimaCsvCodec {
     'date',
     'time',
     'workout_name',
+    'location',
     'exercise',
+    'metric_type',
     'groups',
     'set_number',
     'reps',
     'weight_kg',
+    'duration_seconds',
+    'distance_km',
     'rest_seconds',
     'notes',
   ];
@@ -103,15 +117,24 @@ class VoimaCsvCodec {
       final weightStr = row.weightKg == row.weightKg.truncateToDouble()
           ? row.weightKg.toInt().toString()
           : row.weightKg.toStringAsFixed(1);
+      final distanceStr = row.distanceKm == null
+          ? ''
+          : (row.distanceKm == row.distanceKm!.truncateToDouble()
+              ? row.distanceKm!.toInt().toString()
+              : row.distanceKm!.toStringAsFixed(2));
       final fields = [
         row.date,
         row.time,
         row.workoutName,
+        row.location,
         row.exerciseName,
+        row.metricType.dbValue,
         row.groups.join(' | '),
         row.setNumber.toString(),
         row.reps.toString(),
         weightStr,
+        row.durationSeconds?.toString() ?? '',
+        distanceStr,
         row.restSeconds?.toString() ?? '',
         row.notes,
       ];
@@ -167,19 +190,32 @@ class VoimaCsvCodec {
       final workoutName =
           cell('workout_name').isEmpty ? 'Imported Workout' : cell('workout_name');
       final exercise = cell('exercise');
-      final reps = int.tryParse(cell('reps'));
+      final reps = int.tryParse(cell('reps')) ?? 0;
       final weightRaw = cell('weight_kg').replaceAll(',', '.');
       final weight = weightRaw.isEmpty ? 0.0 : double.tryParse(weightRaw);
+      final durationRaw = cell('duration_seconds');
+      final durationSeconds =
+          durationRaw.isEmpty ? null : int.tryParse(durationRaw);
+      final distanceRaw = cell('distance_km').replaceAll(',', '.');
+      final distanceKm =
+          distanceRaw.isEmpty ? null : double.tryParse(distanceRaw);
 
-      if (date.isEmpty ||
-          exercise.isEmpty ||
-          reps == null ||
-          reps <= 0 ||
-          weight == null ||
-          weight < 0) {
+      final hasStrength = reps > 0 && weight != null && weight >= 0;
+      final hasCardio = durationSeconds != null &&
+          durationSeconds > 0 &&
+          (distanceKm == null || distanceKm >= 0);
+
+      if (date.isEmpty || exercise.isEmpty || (!hasStrength && !hasCardio)) {
         skipped++;
         continue;
       }
+
+      final metricRaw = cell('metric_type');
+      final metricType = metricRaw.isNotEmpty
+          ? ExerciseMetricType.fromDb(metricRaw)
+          : (hasCardio && !hasStrength
+              ? ExerciseMetricType.cardio
+              : ExerciseMetricType.strength);
 
       final groupsRaw = cell('groups');
       final groups = groupsRaw.isEmpty
@@ -194,16 +230,23 @@ class VoimaCsvCodec {
       final restRaw = cell('rest_seconds');
       final restSeconds = restRaw.isEmpty ? null : int.tryParse(restRaw);
       final notes = cell('notes');
+      final locationRaw = cell('location');
 
       final candidate = VoimaCsvRow(
         date: date,
         time: time,
         workoutName: workoutName,
+        location: locationRaw.length > 60
+            ? locationRaw.substring(0, 60)
+            : locationRaw,
         exerciseName: exercise,
+        metricType: metricType,
         groups: groups,
         setNumber: setNumber > 0 ? setNumber : 1,
         reps: reps,
-        weightKg: weight,
+        weightKg: weight ?? 0.0,
+        durationSeconds: durationSeconds,
+        distanceKm: distanceKm,
         restSeconds: restSeconds,
         notes: notes.length > 120 ? notes.substring(0, 120) : notes,
       );

@@ -749,8 +749,14 @@ abstract class AppLocalizations {
   /// No description provided for @searchHistoryHint.
   ///
   /// In en, this message translates to:
-  /// **'Search workouts by name...'**
+  /// **'Search by workout, location, or date...'**
   String get searchHistoryHint;
+
+  /// No description provided for @searchExercisesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search exercises...'**
+  String get searchExercisesHint;
 
   /// No description provided for @noMatchingWorkouts.
   ///
@@ -925,6 +931,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Last {count} sessions'**
   String chartLastSessions(int count);
+
+  /// No description provided for @locationLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Location (optional)'**
+  String get locationLabel;
+
+  /// No description provided for @locationHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Home gym, Visiting gym...'**
+  String get locationHint;
+
+  /// No description provided for @editLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Workout location'**
+  String get editLocation;
+
+  /// No description provided for @noLocationSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Add location'**
+  String get noLocationSet;
+
+  /// No description provided for @metricTypeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Tracking type'**
+  String get metricTypeLabel;
+
+  /// No description provided for @metricStrength.
+  ///
+  /// In en, this message translates to:
+  /// **'Strength'**
+  String get metricStrength;
+
+  /// No description provided for @metricCardio.
+  ///
+  /// In en, this message translates to:
+  /// **'Cardio / Time'**
+  String get metricCardio;
+
+  /// No description provided for @durationMinColumnLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Min'**
+  String get durationMinColumnLabel;
+
+  /// No description provided for @durationSecColumnLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Sec'**
+  String get durationSecColumnLabel;
+
+  /// No description provided for @distanceKmColumnLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'km'**
+  String get distanceKmColumnLabel;
+
+  /// No description provided for @invalidDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid duration (at least 1 second).'**
+  String get invalidDuration;
+
+  /// No description provided for @invalidDistance.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid distance (0 or more km).'**
+  String get invalidDistance;
+
+  /// No description provided for @chartLegendDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Min'**
+  String get chartLegendDuration;
+
+  /// No description provided for @chartLegendDistance.
+  ///
+  /// In en, this message translates to:
+  /// **'km'**
+  String get chartLegendDistance;
 }
 
 class _AppLocalizationsDelegate

@@ -1,5 +1,5 @@
 // Modal picker for selecting exercises into a template or active workout.
-// Filters by user-defined groups and preserves frequency-first exercise order.
+// Reuses ExerciseFilterBar (search + group dropdown) and supports repeated circuit exercises.
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -8,28 +8,27 @@ import 'package:voima/l10n/app_localizations.dart';
 import 'package:voima/presentation/screens/exercises/exercise_form_sheet.dart';
 import 'package:voima/presentation/state/exercise_provider.dart';
 import 'package:voima/presentation/widgets/common/app_button.dart';
-import 'package:voima/presentation/widgets/common/group_filter_dropdown.dart';
+import 'package:voima/presentation/widgets/common/exercise_filter_bar.dart';
 
 class ExercisePickerSheet extends StatefulWidget {
   const ExercisePickerSheet({
     super.key,
-    required this.alreadySelectedIds,
+    this.existingCounts = const {},
   });
 
-  final Set<int> alreadySelectedIds;
+  /// Optional map of exerciseId -> count already present in the template/workout.
+  final Map<int, int> existingCounts;
 
   /// Returns newly selected exercise IDs, or null if cancelled.
   static Future<List<int>?> show(
     BuildContext context, {
-    required Set<int> alreadySelectedIds,
+    Map<int, int> existingCounts = const {},
   }) {
     return showModalBottomSheet<List<int>>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      builder: (_) => ExercisePickerSheet(
-        alreadySelectedIds: alreadySelectedIds,
-      ),
+      builder: (_) => ExercisePickerSheet(existingCounts: existingCounts),
     );
   }
 
@@ -38,8 +37,16 @@ class ExercisePickerSheet extends StatefulWidget {
 }
 
 class _ExercisePickerSheetState extends State<ExercisePickerSheet> {
+  final _searchController = TextEditingController();
+  String _query = '';
   int? _filterGroupId;
   final List<int> _pickedIds = [];
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   Future<void> _createNewExercise() async {
     final created = await ExerciseFormSheet.show(
@@ -47,17 +54,12 @@ class _ExercisePickerSheetState extends State<ExercisePickerSheet> {
       initialGroupId: _filterGroupId,
     );
     if (created?.id != null && mounted) {
-      setState(() {
-        if (!_pickedIds.contains(created!.id!)) {
-          _pickedIds.add(created.id!);
-        }
-      });
+      setState(() => _pickedIds.add(created!.id!));
     }
   }
 
   void _toggleSelection(Exercise exercise) {
     final id = exercise.id!;
-    if (widget.alreadySelectedIds.contains(id)) return;
     setState(() {
       if (_pickedIds.contains(id)) {
         _pickedIds.remove(id);
@@ -72,7 +74,10 @@ class _ExercisePickerSheetState extends State<ExercisePickerSheet> {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final provider = context.watch<ExerciseProvider>();
-    final exercises = provider.filterByGroup(_filterGroupId);
+    final exercises = provider.filterExercises(
+      groupId: _filterGroupId,
+      query: _query,
+    );
     final hasUngrouped = provider.allExercises.any((e) => e.groupIds.isEmpty);
 
     return FractionallySizedBox(
@@ -97,16 +102,17 @@ class _ExercisePickerSheetState extends State<ExercisePickerSheet> {
                 ),
               ],
             ),
-            if (provider.groups.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              GroupFilterDropdown(
-                groups: provider.groups,
-                selectedGroupId: _filterGroupId,
-                ungroupedValue: ExerciseProvider.ungroupedFilterId,
-                includeUngrouped: hasUngrouped,
-                onChanged: (value) => setState(() => _filterGroupId = value),
-              ),
-            ],
+            const SizedBox(height: 12),
+            ExerciseFilterBar(
+              searchController: _searchController,
+              query: _query,
+              onQueryChanged: (value) => setState(() => _query = value),
+              groups: provider.groups,
+              selectedGroupId: _filterGroupId,
+              ungroupedValue: ExerciseProvider.ungroupedFilterId,
+              includeUngrouped: hasUngrouped,
+              onGroupChanged: (value) => setState(() => _filterGroupId = value),
+            ),
             const SizedBox(height: 12),
             Expanded(
               child: exercises.isEmpty
@@ -124,16 +130,25 @@ class _ExercisePickerSheetState extends State<ExercisePickerSheet> {
                       itemBuilder: (context, index) {
                         final exercise = exercises[index];
                         final id = exercise.id!;
-                        final isAlreadyIn =
-                            widget.alreadySelectedIds.contains(id);
+                        final existingCount = widget.existingCounts[id] ?? 0;
                         final isPicked = _pickedIds.contains(id);
                         final groupNames =
                             provider.groupNamesFor(exercise.groupIds);
 
                         return CheckboxListTile(
-                          value: isAlreadyIn || isPicked,
-                          enabled: !isAlreadyIn,
-                          title: Text(exercise.name),
+                          value: isPicked,
+                          title: Row(
+                            children: [
+                              Expanded(child: Text(exercise.name)),
+                              if (existingCount > 0)
+                                Text(
+                                  '×$existingCount',
+                                  style: theme.textTheme.labelMedium?.copyWith(
+                                    color: theme.colorScheme.primary,
+                                  ),
+                                ),
+                            ],
+                          ),
                           subtitle: groupNames.isNotEmpty
                               ? Text(groupNames.join(' · '))
                               : null,

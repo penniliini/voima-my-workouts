@@ -3,6 +3,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:voima/data/database/voima_database.dart';
 import 'package:voima/data/repositories/sqlite_exercise_repository.dart';
 import 'package:voima/data/repositories/sqlite_workout_repository.dart';
+import 'package:voima/domain/logic/workout_formatters.dart';
 import 'package:voima/domain/models/exercise.dart';
 import 'package:voima/domain/models/template_exercise.dart';
 import 'package:voima/domain/models/workout_session.dart';
@@ -81,6 +82,7 @@ void main() {
       final s1 = await workoutRepo.createSession(
         WorkoutSession(
           name: 'Leg Day A',
+          location: 'Kotisali',
           startedAt: day1,
           finishedAt: day1.add(const Duration(minutes: 50)),
         ),
@@ -88,6 +90,7 @@ void main() {
       final s2 = await workoutRepo.createSession(
         WorkoutSession(
           name: 'Upper Body',
+          location: 'Vieras sali',
           startedAt: day2,
           finishedAt: day2.add(const Duration(minutes: 40)),
         ),
@@ -107,10 +110,26 @@ void main() {
 
       await provider.loadAll();
       expect(provider.completedSessions.map((s) => s.id), [s2.id, s1.id]);
+      expect(provider.locations, ['Kotisali', 'Vieras sali']);
       expect(
         provider.filterCompletedSessions('leg').map((s) => s.name),
         ['Leg Day A'],
       );
+      expect(
+        provider.filterCompletedSessions('vieras').map((s) => s.name),
+        ['Upper Body'],
+      );
+      expect(
+        provider
+            .filterCompletedSessions(WorkoutFormatters.formatDate(day2))
+            .map((s) => s.name),
+        ['Upper Body'],
+      );
+
+      // Update location on a completed session
+      await provider.updateSessionLocation(s1, 'Koti');
+      expect(provider.completedSessionById(s1.id!)!.location, 'Koti');
+      expect(provider.locations, ['Koti', 'Vieras sali']);
 
       // Reject future timestamp, accept past timestamp preserving 50 min duration
       final futureOk = await provider.updateSessionStartTime(

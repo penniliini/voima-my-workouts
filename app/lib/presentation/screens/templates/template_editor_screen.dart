@@ -30,6 +30,7 @@ class TemplateEditorScreen extends StatefulWidget {
 
 class _DraftExercise {
   _DraftExercise({
+    required this.instanceId,
     required this.exerciseId,
     required this.targetSets,
     int? targetRepsMin,
@@ -41,6 +42,7 @@ class _DraftExercise {
           text: targetRepsMax?.toString() ?? '',
         );
 
+  final int instanceId;
   final int exerciseId;
   int targetSets;
   final TextEditingController minRepsController;
@@ -64,6 +66,7 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
   late final TextEditingController _nameController;
   late final TextEditingController _notesController;
   late final List<_DraftExercise> _items;
+  int _nextInstanceId = 0;
 
   @override
   void initState() {
@@ -77,6 +80,7 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
     _items = widget.initialExercises
         .map(
           (e) => _DraftExercise(
+            instanceId: _nextInstanceId++,
             exerciseId: e.exerciseId,
             targetSets: e.targetSets,
             targetRepsMin: e.targetRepsMin,
@@ -97,22 +101,24 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
   }
 
   Future<void> _pickExercises() async {
-    final alreadyIds = _items.map((e) => e.exerciseId).toSet();
+    final counts = <int, int>{};
+    for (final item in _items) {
+      counts[item.exerciseId] = (counts[item.exerciseId] ?? 0) + 1;
+    }
     final picked = await ExercisePickerSheet.show(
       context,
-      alreadySelectedIds: alreadyIds,
+      existingCounts: counts,
     );
     if (picked == null || picked.isEmpty || !mounted) return;
     setState(() {
       for (final exerciseId in picked) {
-        if (!_items.any((e) => e.exerciseId == exerciseId)) {
-          _items.add(
-            _DraftExercise(
-              exerciseId: exerciseId,
-              targetSets: _defaultTargetSets,
-            ),
-          );
-        }
+        _items.add(
+          _DraftExercise(
+            instanceId: _nextInstanceId++,
+            exerciseId: exerciseId,
+            targetSets: _defaultTargetSets,
+          ),
+        );
       }
     });
   }
@@ -254,7 +260,7 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
                         final exercise =
                             exerciseProvider.exerciseById(item.exerciseId);
                         return AppCard(
-                          key: ValueKey(item.exerciseId),
+                          key: ValueKey(item.instanceId),
                           margin: const EdgeInsets.only(bottom: 8),
                           padding: const EdgeInsets.fromLTRB(8, 8, 8, 12),
                           child: Column(

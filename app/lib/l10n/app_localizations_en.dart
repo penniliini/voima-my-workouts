@@ -385,7 +385,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get allSessionsTitle => 'All sessions';
 
   @override
-  String get searchHistoryHint => 'Search workouts by name...';
+  String get searchHistoryHint => 'Search by workout, location, or date...';
+
+  @override
+  String get searchExercisesHint => 'Search exercises...';
 
   @override
   String get noMatchingWorkouts => 'No workouts match your search.';
@@ -485,4 +488,46 @@ class AppLocalizationsEn extends AppLocalizations {
   String chartLastSessions(int count) {
     return 'Last $count sessions';
   }
+
+  @override
+  String get locationLabel => 'Location (optional)';
+
+  @override
+  String get locationHint => 'e.g. Home gym, Visiting gym...';
+
+  @override
+  String get editLocation => 'Workout location';
+
+  @override
+  String get noLocationSet => 'Add location';
+
+  @override
+  String get metricTypeLabel => 'Tracking type';
+
+  @override
+  String get metricStrength => 'Strength';
+
+  @override
+  String get metricCardio => 'Cardio / Time';
+
+  @override
+  String get durationMinColumnLabel => 'Min';
+
+  @override
+  String get durationSecColumnLabel => 'Sec';
+
+  @override
+  String get distanceKmColumnLabel => 'km';
+
+  @override
+  String get invalidDuration => 'Enter a valid duration (at least 1 second).';
+
+  @override
+  String get invalidDistance => 'Enter a valid distance (0 or more km).';
+
+  @override
+  String get chartLegendDuration => 'Min';
+
+  @override
+  String get chartLegendDistance => 'km';
 }

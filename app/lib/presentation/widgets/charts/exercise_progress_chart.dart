@@ -6,6 +6,7 @@ import 'dart:math' as math;
 import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:voima/domain/logic/exercise_chart_calculator.dart';
+import 'package:voima/domain/models/exercise.dart';
 import 'package:voima/domain/models/exercise_session_history.dart';
 import 'package:voima/l10n/app_localizations.dart';
 import 'package:voima/presentation/widgets/common/app_card.dart';
@@ -14,11 +15,13 @@ class ExerciseProgressChart extends StatelessWidget {
   const ExerciseProgressChart({
     super.key,
     required this.sessionsNewestFirst,
+    this.metricType = ExerciseMetricType.strength,
     this.maxPoints = 10,
     this.allowExpand = true,
   });
 
   final List<ExerciseSessionHistory> sessionsNewestFirst;
+  final ExerciseMetricType metricType;
   final int maxPoints;
   final bool allowExpand;
 
@@ -27,6 +30,7 @@ class ExerciseProgressChart extends StatelessWidget {
     final series = ExerciseChartCalculator.build(
       sessionsNewestFirst,
       maxPoints: 200,
+      metricType: metricType,
     );
 
     showModalBottomSheet<void>(
@@ -61,7 +65,7 @@ class ExerciseProgressChart extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 8),
-              _ChartLegend(l10n: l10n),
+              _ChartLegend(l10n: l10n, isCardio: series.isCardio),
               const SizedBox(height: 12),
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
@@ -90,6 +94,7 @@ class ExerciseProgressChart extends StatelessWidget {
     final series = ExerciseChartCalculator.build(
       sessionsNewestFirst,
       maxPoints: maxPoints,
+      metricType: metricType,
     );
 
     if (series.isEmpty) {
@@ -133,7 +138,7 @@ class ExerciseProgressChart extends StatelessWidget {
                   ],
                 ),
               ),
-              _ChartLegend(l10n: l10n),
+              _ChartLegend(l10n: l10n, isCardio: series.isCardio),
               if (allowExpand) ...[
                 const SizedBox(width: 4),
                 IconButton(
@@ -254,7 +259,9 @@ class _DualAxisChartCanvas extends StatelessWidget {
                   x: i,
                   barRods: [
                     BarChartRodData(
-                      toY: series.points[i].topSetReps.toDouble(),
+                      toY: series.isCardio
+                          ? series.points[i].durationMinutes
+                          : series.points[i].topSetReps.toDouble(),
                       color: barColor,
                       width: showEveryDateLabel ? 16 : (count > 7 ? 12 : 16),
                       borderRadius: const BorderRadius.vertical(
@@ -317,7 +324,9 @@ class _DualAxisChartCanvas extends StatelessWidget {
                   for (var i = 0; i < count; i++)
                     FlSpot(
                       i.toDouble(),
-                      series.points[i].maxWeightKg,
+                      series.isCardio
+                          ? series.points[i].distanceKm
+                          : series.points[i].maxWeightKg,
                     ),
                 ],
                 isCurved: true,
@@ -346,9 +355,13 @@ class _DualAxisChartCanvas extends StatelessWidget {
 }
 
 class _ChartLegend extends StatelessWidget {
-  const _ChartLegend({required this.l10n});
+  const _ChartLegend({
+    required this.l10n,
+    required this.isCardio,
+  });
 
   final AppLocalizations l10n;
+  final bool isCardio;
 
   @override
   Widget build(BuildContext context) {
@@ -359,11 +372,14 @@ class _ChartLegend extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        _LegendChip(color: barColor, label: l10n.chartLegendReps),
+        _LegendChip(
+          color: barColor,
+          label: isCardio ? l10n.chartLegendDuration : l10n.chartLegendReps,
+        ),
         const SizedBox(width: 10),
         _LegendChip(
           color: lineColor,
-          label: l10n.chartLegendWeight,
+          label: isCardio ? l10n.chartLegendDistance : l10n.chartLegendWeight,
           isLine: true,
         ),
       ],

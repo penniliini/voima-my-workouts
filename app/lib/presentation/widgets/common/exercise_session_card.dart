@@ -38,7 +38,7 @@ class ExerciseSessionCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '${s.reps} × ${WorkoutFormatters.formatWeight(s.weightKg)} kg',
+                    WorkoutFormatters.formatSetSummary(s),
                     style: theme.textTheme.bodySmall,
                   ),
                   if (s.notes.isNotEmpty)

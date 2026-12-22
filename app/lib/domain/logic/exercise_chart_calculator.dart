@@ -1,8 +1,9 @@
 // Pure Dart aggregator converting ExerciseSessionHistory entries into
-// chronological chart points (top-set reps + max working weight kg) and Y-axis bounds.
+// chronological chart points for both strength (reps + kg) and cardio (min + km).
 
 import 'dart:math' as math;
 
+import 'package:voima/domain/models/exercise.dart';
 import 'package:voima/domain/models/exercise_session_history.dart';
 
 class ExerciseChartPoint {
@@ -10,13 +11,21 @@ class ExerciseChartPoint {
     required this.date,
     required this.topSetReps,
     required this.maxWeightKg,
+    this.durationMinutes = 0,
+    this.distanceKm = 0,
   });
 
   final DateTime date;
 
-  /// Best rep count achieved at [maxWeightKg] in this session (unaffected by warm-ups).
+  /// Best rep count achieved at [maxWeightKg] in this session (strength).
   final int topSetReps;
   final double maxWeightKg;
+
+  /// Total duration in minutes for this session (cardio/time).
+  final double durationMinutes;
+
+  /// Total distance in km for this session (cardio/time).
+  final double distanceKm;
 }
 
 class ExerciseChartSeries {
@@ -24,13 +33,16 @@ class ExerciseChartSeries {
     required this.points,
     required this.maxRepsY,
     required this.maxWeightY,
+    this.metricType = ExerciseMetricType.strength,
   });
 
   final List<ExerciseChartPoint> points;
   final double maxRepsY;
   final double maxWeightY;
+  final ExerciseMetricType metricType;
 
   bool get isEmpty => points.isEmpty;
+  bool get isCardio => metricType == ExerciseMetricType.cardio;
 }
 
 class ExerciseChartCalculator {
@@ -41,6 +53,7 @@ class ExerciseChartCalculator {
   static ExerciseChartSeries build(
     List<ExerciseSessionHistory> sessionsNewestFirst, {
     int maxPoints = 10,
+    ExerciseMetricType metricType = ExerciseMetricType.strength,
   }) {
     final limited = sessionsNewestFirst
         .where((s) => s.sets.isNotEmpty)
@@ -49,6 +62,40 @@ class ExerciseChartCalculator {
         .reversed;
 
     final points = <ExerciseChartPoint>[];
+    if (metricType == ExerciseMetricType.cardio) {
+      var peakMinutes = 0.0;
+      var peakDistance = 0.0;
+
+      for (final session in limited) {
+        var totalSeconds = 0;
+        var totalDistance = 0.0;
+        for (final s in session.sets) {
+          totalSeconds += s.durationSeconds ?? 0;
+          totalDistance += s.distanceKm ?? 0.0;
+        }
+        final minutes = totalSeconds / 60.0;
+        if (minutes > peakMinutes) peakMinutes = minutes;
+        if (totalDistance > peakDistance) peakDistance = totalDistance;
+
+        points.add(
+          ExerciseChartPoint(
+            date: session.sessionDate,
+            topSetReps: 0,
+            maxWeightKg: 0,
+            durationMinutes: minutes,
+            distanceKm: totalDistance,
+          ),
+        );
+      }
+
+      return ExerciseChartSeries(
+        points: points,
+        maxRepsY: _roundUpCeiling(peakMinutes, step: 5, minimum: 15),
+        maxWeightY: _roundUpCeiling(peakDistance, step: 1, minimum: 5),
+        metricType: metricType,
+      );
+    }
+
     var peakReps = 0;
     var peakWeight = 0.0;
 
@@ -84,6 +131,7 @@ class ExerciseChartCalculator {
       points: points,
       maxRepsY: _roundUpCeiling(peakReps.toDouble(), step: 5, minimum: 15),
       maxWeightY: _roundUpCeiling(peakWeight, step: 10, minimum: 10),
+      metricType: metricType,
     );
   }
 

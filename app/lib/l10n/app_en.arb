@@ -202,7 +202,8 @@
     }
   },
   "allSessionsTitle": "All sessions",
-  "searchHistoryHint": "Search workouts by name...",
+  "searchHistoryHint": "Search by workout, location, or date...",
+  "searchExercisesHint": "Search exercises...",
   "noMatchingWorkouts": "No workouts match your search.",
   "durationShort": "{minutes} min",
   "@durationShort": {
@@ -265,5 +266,19 @@
         "type": "int"
       }
     }
-  }
+  },
+  "locationLabel": "Location (optional)",
+  "locationHint": "e.g. Home gym, Visiting gym...",
+  "editLocation": "Workout location",
+  "noLocationSet": "Add location",
+  "metricTypeLabel": "Tracking type",
+  "metricStrength": "Strength",
+  "metricCardio": "Cardio / Time",
+  "durationMinColumnLabel": "Min",
+  "durationSecColumnLabel": "Sec",
+  "distanceKmColumnLabel": "km",
+  "invalidDuration": "Enter a valid duration (at least 1 second).",
+  "invalidDistance": "Enter a valid distance (0 or more km).",
+  "chartLegendDuration": "Min",
+  "chartLegendDistance": "km"
 }

@@ -76,10 +76,55 @@ class WorkoutFormatters {
     return '${parts.seconds} $secUnit';
   }
 
-  /// Formats a compact summary of performed sets (e.g. `10×40 kg · 8×42.5 kg`).
+  /// Formats a distance in km without trailing zeros (e.g. `5.0` -> `5`, `0.50` -> `0.5`, `5.25` -> `5.25`).
+  static String formatDistance(double distanceKm) {
+    if (distanceKm == distanceKm.truncateToDouble()) {
+      return distanceKm.toInt().toString();
+    }
+    final fixed = distanceKm.toStringAsFixed(2);
+    return fixed.endsWith('0') ? fixed.substring(0, fixed.length - 1) : fixed;
+  }
+
+  /// Formats [totalSeconds] as `MM:SS` (or `H:MM:SS` when >= 1 hour).
+  static String formatClockDuration(int totalSeconds) {
+    if (totalSeconds <= 0) return '0:00';
+    final hours = totalSeconds ~/ 3600;
+    final minutes = (totalSeconds % 3600) ~/ 60;
+    final seconds = totalSeconds % 60;
+    final secStr = seconds.toString().padLeft(2, '0');
+    if (hours > 0) {
+      final minStr = minutes.toString().padLeft(2, '0');
+      return '$hours:$minStr:$secStr';
+    }
+    return '$minutes:$secStr';
+  }
+
+  /// Calculates average pace formatted as `M:SS /km`, or null if distance/duration <= 0.
+  static String? formatPace(int durationSeconds, double? distanceKm) {
+    if (durationSeconds <= 0 || distanceKm == null || distanceKm <= 0) {
+      return null;
+    }
+    final secPerKm = (durationSeconds / distanceKm).round();
+    return '${formatClockDuration(secPerKm)} /km';
+  }
+
+  /// Formats a single performed set for display (strength or cardio/time).
+  static String formatSetSummary(WorkoutSet set) {
+    if (set.isCardioEntry) {
+      final duration = formatClockDuration(set.durationSeconds!);
+      final distance = set.distanceKm;
+      if (distance != null && distance > 0) {
+        final pace = formatPace(set.durationSeconds!, distance);
+        final base = '$duration · ${formatDistance(distance)} km';
+        return pace != null ? '$base ($pace)' : base;
+      }
+      return duration;
+    }
+    return '${set.reps} × ${formatWeight(set.weightKg)} kg';
+  }
+
+  /// Formats a compact summary of performed sets (e.g. `10 × 40 kg · 8 × 42.5 kg` or `20:00 · 5 km`).
   static String formatSetsCompact(List<WorkoutSet> sets) {
-    return sets
-        .map((s) => '${s.reps}×${formatWeight(s.weightKg)} kg')
-        .join(' · ');
+    return sets.map(formatSetSummary).join(' · ');
   }
 }

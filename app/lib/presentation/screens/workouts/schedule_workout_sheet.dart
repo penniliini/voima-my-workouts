@@ -9,6 +9,7 @@ import 'package:voima/l10n/app_localizations.dart';
 import 'package:voima/presentation/state/workout_provider.dart';
 import 'package:voima/presentation/widgets/common/app_button.dart';
 import 'package:voima/presentation/widgets/common/app_card.dart';
+import 'package:voima/presentation/widgets/common/location_input.dart';
 
 class ScheduleWorkoutSheet extends StatefulWidget {
   const ScheduleWorkoutSheet({super.key});
@@ -29,6 +30,7 @@ class ScheduleWorkoutSheet extends StatefulWidget {
 class _ScheduleWorkoutSheetState extends State<ScheduleWorkoutSheet> {
   WorkoutTemplate? _selectedTemplate;
   DateTime _plannedDate = DateTime.now();
+  final _locationController = TextEditingController();
 
   @override
   void initState() {
@@ -37,6 +39,12 @@ class _ScheduleWorkoutSheetState extends State<ScheduleWorkoutSheet> {
     if (templates.isNotEmpty) {
       _selectedTemplate = templates.first;
     }
+  }
+
+  @override
+  void dispose() {
+    _locationController.dispose();
+    super.dispose();
   }
 
   Future<void> _pickDate() async {
@@ -58,6 +66,7 @@ class _ScheduleWorkoutSheetState extends State<ScheduleWorkoutSheet> {
     await context.read<WorkoutProvider>().scheduleWorkout(
           template: template,
           plannedFor: _plannedDate,
+          location: _locationController.text,
         );
     if (mounted) Navigator.of(context).pop();
   }
@@ -66,10 +75,12 @@ class _ScheduleWorkoutSheetState extends State<ScheduleWorkoutSheet> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
-    final templates = context.watch<WorkoutProvider>().templates;
+    final provider = context.watch<WorkoutProvider>();
+    final templates = provider.templates;
+    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+    return SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(20, 16, 20, 24 + bottomInset),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -134,6 +145,12 @@ class _ScheduleWorkoutSheetState extends State<ScheduleWorkoutSheet> {
                   const Icon(Icons.edit_calendar_outlined),
                 ],
               ),
+            ),
+            const SizedBox(height: 16),
+            LocationInputField(
+              controller: _locationController,
+              suggestions: provider.locations,
+              onChanged: (_) => setState(() {}),
             ),
             const SizedBox(height: 20),
             AppButton(

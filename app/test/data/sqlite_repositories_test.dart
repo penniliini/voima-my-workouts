@@ -316,19 +316,50 @@ void main() {
         ),
       );
 
-      // Run v1 -> v4 upgrade explicitly
-      await VoimaDatabase.upgradeForTest(legacyDb, 1, 4);
+      // Run v1 -> v7 upgrade explicitly
+      await VoimaDatabase.upgradeForTest(legacyDb, 1, 7);
 
       final repo = SqliteWorkoutRepository(legacyDb);
+      final exRepo = SqliteExerciseRepository(legacyDb);
+      final cardioEx = await exRepo.createExercise(
+        Exercise(
+          name: 'Soutulaite',
+          metricType: ExerciseMetricType.cardio,
+          createdAt: DateTime.utc(2026, 12, 21),
+        ),
+      );
+      expect(cardioEx.metricType, ExerciseMetricType.cardio);
+
       final planned = await repo.createSession(
         WorkoutSession(
           name: 'Tomorrow Legs',
+          location: 'Vieras sali',
           plannedFor: DateTime.utc(2026, 12, 21),
         ),
       );
       expect(planned.id, isNotNull);
       expect(planned.startedAt, isNull);
       expect(planned.isPlanned, isTrue);
+      expect(planned.location, 'Vieras sali');
+      expect(await repo.getDistinctLocations(), ['Vieras sali']);
+
+      final cardioSet = await repo.addSet(
+        WorkoutSet(
+          sessionId: planned.id!,
+          exerciseId: cardioEx.id!,
+          exerciseOrder: 0,
+          setNumber: 1,
+          reps: 0,
+          weightKg: 0,
+          durationSeconds: 900,
+          distanceKm: 3.5,
+          performedAt: DateTime.utc(2026, 12, 21),
+        ),
+      );
+      final loadedSets = await repo.getSetsForSession(planned.id!);
+      expect(loadedSets.single.id, cardioSet.id);
+      expect(loadedSets.single.durationSeconds, 900);
+      expect(loadedSets.single.distanceKm, 3.5);
 
       await legacyDb.close();
     });

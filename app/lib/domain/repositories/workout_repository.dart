@@ -27,6 +27,9 @@ abstract class WorkoutRepository {
   Future<void> updateSession(WorkoutSession session);
   Future<void> deleteSession(int id);
 
+  /// Returns distinct non-empty workout locations sorted alphabetically.
+  Future<List<String>> getDistinctLocations();
+
   Future<List<WorkoutSet>> getSetsForSession(int sessionId);
   Future<WorkoutSet> addSet(WorkoutSet set);
   Future<void> updateSet(WorkoutSet set);

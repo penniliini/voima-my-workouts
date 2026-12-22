@@ -1,5 +1,5 @@
-// Pure Dart domain model representing a single performed set inside a WorkoutSession,
-// including optional short feedback notes (max 120 chars) for review and AI coaching.
+// Pure Dart domain model representing a single performed set inside a WorkoutSession.
+// Supports both strength sets (reps + kg) and cardio/time sets (duration + optional km).
 
 class WorkoutSet {
   const WorkoutSet({
@@ -10,6 +10,8 @@ class WorkoutSet {
     required this.setNumber,
     required this.reps,
     required this.weightKg,
+    this.durationSeconds,
+    this.distanceKm,
     required this.performedAt,
     this.notes = '',
   });
@@ -23,8 +25,12 @@ class WorkoutSet {
   final int setNumber;
   final int reps;
   final double weightKg;
+  final int? durationSeconds;
+  final double? distanceKm;
   final DateTime performedAt;
   final String notes;
+
+  bool get isCardioEntry => durationSeconds != null && durationSeconds! > 0;
 
   WorkoutSet copyWith({
     int? id,
@@ -34,6 +40,10 @@ class WorkoutSet {
     int? setNumber,
     int? reps,
     double? weightKg,
+    int? durationSeconds,
+    bool clearDurationSeconds = false,
+    double? distanceKm,
+    bool clearDistanceKm = false,
     DateTime? performedAt,
     String? notes,
   }) {
@@ -45,6 +55,10 @@ class WorkoutSet {
       setNumber: setNumber ?? this.setNumber,
       reps: reps ?? this.reps,
       weightKg: weightKg ?? this.weightKg,
+      durationSeconds: clearDurationSeconds
+          ? null
+          : (durationSeconds ?? this.durationSeconds),
+      distanceKm: clearDistanceKm ? null : (distanceKm ?? this.distanceKm),
       performedAt: performedAt ?? this.performedAt,
       notes: notes ?? this.notes,
     );
@@ -62,6 +76,8 @@ class WorkoutSet {
           setNumber == other.setNumber &&
           reps == other.reps &&
           weightKg == other.weightKg &&
+          durationSeconds == other.durationSeconds &&
+          distanceKm == other.distanceKm &&
           performedAt == other.performedAt &&
           notes == other.notes;
 
@@ -74,6 +90,8 @@ class WorkoutSet {
         setNumber,
         reps,
         weightKg,
+        durationSeconds,
+        distanceKm,
         performedAt,
         notes,
       );

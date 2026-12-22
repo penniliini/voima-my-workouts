@@ -1,5 +1,5 @@
-// Dialog for editing or adding a single performed set (reps, weight in kg,
-// and optional short comment) when modifying a completed workout from History.
+// Dialog for editing or adding a single performed set (strength or cardio/time)
+// with optional short comment when modifying a completed workout from History.
 
 import 'package:material_ui/material_ui.dart';
 import 'package:voima/domain/logic/workout_formatters.dart';
@@ -11,37 +11,53 @@ class EditSetResult {
   const EditSetResult({
     required this.reps,
     required this.weightKg,
+    this.durationSeconds,
+    this.distanceKm,
     required this.notes,
   });
 
   final int reps;
   final double weightKg;
+  final int? durationSeconds;
+  final double? distanceKm;
   final String notes;
 }
 
 class EditSetDialog extends StatefulWidget {
   const EditSetDialog({
     super.key,
+    this.isCardio = false,
     this.initialReps,
     this.initialWeightKg,
+    this.initialDurationSeconds,
+    this.initialDistanceKm,
     this.initialNotes = '',
   });
 
+  final bool isCardio;
   final int? initialReps;
   final double? initialWeightKg;
+  final int? initialDurationSeconds;
+  final double? initialDistanceKm;
   final String initialNotes;
 
   static Future<EditSetResult?> show(
     BuildContext context, {
+    bool isCardio = false,
     int? initialReps,
     double? initialWeightKg,
+    int? initialDurationSeconds,
+    double? initialDistanceKm,
     String initialNotes = '',
   }) {
     return showDialog<EditSetResult>(
       context: context,
       builder: (_) => EditSetDialog(
+        isCardio: isCardio,
         initialReps: initialReps,
         initialWeightKg: initialWeightKg,
+        initialDurationSeconds: initialDurationSeconds,
+        initialDistanceKm: initialDistanceKm,
         initialNotes: initialNotes,
       ),
     );
@@ -55,6 +71,9 @@ class _EditSetDialogState extends State<EditSetDialog> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _repsController;
   late final TextEditingController _weightController;
+  late final TextEditingController _minController;
+  late final TextEditingController _secController;
+  late final TextEditingController _distanceController;
   late final TextEditingController _notesController;
 
   @override
@@ -68,6 +87,25 @@ class _EditSetDialogState extends State<EditSetDialog> {
           ? WorkoutFormatters.formatWeight(widget.initialWeightKg!)
           : '',
     );
+    if (widget.initialDurationSeconds != null &&
+        widget.initialDurationSeconds! > 0) {
+      final parts =
+          WorkoutFormatters.splitRestSeconds(widget.initialDurationSeconds!);
+      _minController = TextEditingController(
+        text: parts.minutes > 0 ? parts.minutes.toString() : '',
+      );
+      _secController = TextEditingController(
+        text: parts.seconds > 0 ? parts.seconds.toString() : '',
+      );
+    } else {
+      _minController = TextEditingController();
+      _secController = TextEditingController();
+    }
+    _distanceController = TextEditingController(
+      text: widget.initialDistanceKm != null
+          ? WorkoutFormatters.formatDistance(widget.initialDistanceKm!)
+          : '',
+    );
     _notesController = TextEditingController(text: widget.initialNotes);
   }
 
@@ -75,12 +113,36 @@ class _EditSetDialogState extends State<EditSetDialog> {
   void dispose() {
     _repsController.dispose();
     _weightController.dispose();
+    _minController.dispose();
+    _secController.dispose();
+    _distanceController.dispose();
     _notesController.dispose();
     super.dispose();
   }
 
   void _submit() {
     if (!_formKey.currentState!.validate()) return;
+    if (widget.isCardio) {
+      final mins = int.tryParse(_minController.text.trim());
+      final secs = int.tryParse(_secController.text.trim());
+      final totalSec = WorkoutFormatters.toTotalRestSeconds(
+        minutes: mins,
+        seconds: secs,
+      );
+      final distRaw = _distanceController.text.trim().replaceAll(',', '.');
+      final distKm = distRaw.isEmpty ? null : double.parse(distRaw);
+      Navigator.of(context).pop(
+        EditSetResult(
+          reps: 0,
+          weightKg: 0,
+          durationSeconds: totalSec,
+          distanceKm: distKm,
+          notes: _notesController.text.trim(),
+        ),
+      );
+      return;
+    }
+
     final reps = int.parse(_repsController.text.trim());
     final weightRaw = _weightController.text.trim().replaceAll(',', '.');
     final weightKg = weightRaw.isEmpty ? 0.0 : double.parse(weightRaw);
@@ -105,31 +167,100 @@ class _EditSetDialogState extends State<EditSetDialog> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              AppTextFormField(
-                controller: _repsController,
-                autofocus: true,
-                keyboardType: TextInputType.number,
-                labelText: l10n.repsColumnLabel,
-                validator: (value) {
-                  final parsed = int.tryParse(value?.trim() ?? '');
-                  if (parsed == null || parsed < 1) return l10n.invalidReps;
-                  return null;
-                },
-              ),
-              const SizedBox(height: 12),
-              AppTextFormField(
-                controller: _weightController,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
-                labelText: l10n.weightColumnLabel,
-                validator: (value) {
-                  final trimmed = value?.trim().replaceAll(',', '.') ?? '';
-                  if (trimmed.isEmpty) return null;
-                  final parsed = double.tryParse(trimmed);
-                  if (parsed == null || parsed < 0) return l10n.invalidWeight;
-                  return null;
-                },
-              ),
+              if (widget.isCardio) ...[
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: AppTextFormField(
+                        controller: _minController,
+                        autofocus: true,
+                        keyboardType: TextInputType.number,
+                        labelText: l10n.durationMinColumnLabel,
+                        validator: (value) {
+                          final minText = value?.trim() ?? '';
+                          final secText = _secController.text.trim();
+                          final mins =
+                              minText.isEmpty ? null : int.tryParse(minText);
+                          final secs =
+                              secText.isEmpty ? null : int.tryParse(secText);
+                          if (minText.isNotEmpty &&
+                              (mins == null || mins < 0)) {
+                            return l10n.invalidDuration;
+                          }
+                          final total = WorkoutFormatters.toTotalRestSeconds(
+                            minutes: mins,
+                            seconds: secs,
+                          );
+                          if (total == null || total <= 0) {
+                            return l10n.invalidDuration;
+                          }
+                          return null;
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: AppTextFormField(
+                        controller: _secController,
+                        keyboardType: TextInputType.number,
+                        labelText: l10n.durationSecColumnLabel,
+                        validator: (value) {
+                          final trimmed = value?.trim() ?? '';
+                          if (trimmed.isEmpty) return null;
+                          final parsed = int.tryParse(trimmed);
+                          if (parsed == null || parsed < 0 || parsed > 59) {
+                            return l10n.restSecondsRangeInvalid;
+                          }
+                          return null;
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                AppTextFormField(
+                  controller: _distanceController,
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
+                  labelText: l10n.distanceKmColumnLabel,
+                  validator: (value) {
+                    final trimmed = value?.trim().replaceAll(',', '.') ?? '';
+                    if (trimmed.isEmpty) return null;
+                    final parsed = double.tryParse(trimmed);
+                    if (parsed == null || parsed < 0) {
+                      return l10n.invalidDistance;
+                    }
+                    return null;
+                  },
+                ),
+              ] else ...[
+                AppTextFormField(
+                  controller: _repsController,
+                  autofocus: true,
+                  keyboardType: TextInputType.number,
+                  labelText: l10n.repsColumnLabel,
+                  validator: (value) {
+                    final parsed = int.tryParse(value?.trim() ?? '');
+                    if (parsed == null || parsed < 1) return l10n.invalidReps;
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 12),
+                AppTextFormField(
+                  controller: _weightController,
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
+                  labelText: l10n.weightColumnLabel,
+                  validator: (value) {
+                    final trimmed = value?.trim().replaceAll(',', '.') ?? '';
+                    if (trimmed.isEmpty) return null;
+                    final parsed = double.tryParse(trimmed);
+                    if (parsed == null || parsed < 0) return l10n.invalidWeight;
+                    return null;
+                  },
+                ),
+              ],
               const SizedBox(height: 12),
               AppTextFormField(
                 controller: _notesController,

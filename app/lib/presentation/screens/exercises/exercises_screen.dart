@@ -1,5 +1,5 @@
 // Renders the Exercises tab showing exercises ordered by frequency
-// with a shared dropdown filter for user-defined exercise groups.
+// with a shared search and user-defined group filter bar.
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -13,26 +13,47 @@ import 'package:voima/presentation/widgets/common/app_button.dart';
 import 'package:voima/presentation/widgets/common/app_card.dart';
 import 'package:voima/presentation/widgets/common/app_page_container.dart';
 import 'package:voima/presentation/widgets/common/empty_state_view.dart';
-import 'package:voima/presentation/widgets/common/group_filter_dropdown.dart';
+import 'package:voima/presentation/widgets/common/exercise_filter_bar.dart';
 
-class ExercisesScreen extends StatelessWidget {
+class ExercisesScreen extends StatefulWidget {
   const ExercisesScreen({super.key});
+
+  @override
+  State<ExercisesScreen> createState() => _ExercisesScreenState();
+}
+
+class _ExercisesScreenState extends State<ExercisesScreen> {
+  final _searchController = TextEditingController();
+  String _query = '';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final provider = context.watch<ExerciseProvider>();
-    final exercises = provider.filteredExercises;
+    final exercises = provider.filterExercises(
+      groupId: provider.selectedGroupId,
+      query: _query,
+    );
+    final hasAnyExercises = provider.allExercises.isNotEmpty;
     final hasUngrouped = provider.allExercises.any((e) => e.groupIds.isEmpty);
 
     return AppPageContainer(
-      header: provider.groups.isNotEmpty
-          ? GroupFilterDropdown(
+      header: hasAnyExercises
+          ? ExerciseFilterBar(
+              searchController: _searchController,
+              query: _query,
+              onQueryChanged: (value) => setState(() => _query = value),
               groups: provider.groups,
               selectedGroupId: provider.selectedGroupId,
               ungroupedValue: ExerciseProvider.ungroupedFilterId,
               includeUngrouped: hasUngrouped,
-              onChanged: provider.selectGroup,
+              onGroupChanged: provider.selectGroup,
             )
           : null,
       child: exercises.isEmpty

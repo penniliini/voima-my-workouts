@@ -78,8 +78,47 @@ void main() {
       ];
       expect(
         WorkoutFormatters.formatSetsCompact(sets),
-        '10×40 kg · 8×42.5 kg',
+        '10 × 40 kg · 8 × 42.5 kg',
       );
+    });
+
+    test('formats cardio duration, distance, pace, and set summary', () {
+      expect(WorkoutFormatters.formatDistance(5.0), '5');
+      expect(WorkoutFormatters.formatDistance(0.5), '0.5');
+      expect(WorkoutFormatters.formatDistance(5.25), '5.25');
+      expect(WorkoutFormatters.formatClockDuration(900), '15:00');
+      expect(WorkoutFormatters.formatClockDuration(3930), '1:05:30');
+      expect(WorkoutFormatters.formatPace(1500, 5.0), '5:00 /km');
+      expect(WorkoutFormatters.formatPace(900, null), isNull);
+
+      final t = DateTime(2026, 12, 23);
+      final rowing = WorkoutSet(
+        sessionId: 1,
+        exerciseId: 2,
+        exerciseOrder: 0,
+        setNumber: 1,
+        reps: 0,
+        weightKg: 0,
+        durationSeconds: 1200,
+        distanceKm: 5.0,
+        performedAt: t,
+      );
+      final stairs = WorkoutSet(
+        sessionId: 1,
+        exerciseId: 3,
+        exerciseOrder: 1,
+        setNumber: 1,
+        reps: 0,
+        weightKg: 0,
+        durationSeconds: 900,
+        performedAt: t,
+      );
+
+      expect(
+        WorkoutFormatters.formatSetSummary(rowing),
+        '20:00 · 5 km (4:00 /km)',
+      );
+      expect(WorkoutFormatters.formatSetSummary(stairs), '15:00');
     });
   });
 }

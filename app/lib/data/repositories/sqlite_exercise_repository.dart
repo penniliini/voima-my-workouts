@@ -119,6 +119,7 @@ class SqliteExerciseRepository implements ExerciseRepository {
     return _db.transaction((txn) async {
       final id = await txn.insert('exercises', {
         'name': exercise.name.trim(),
+        'metric_type': exercise.metricType.dbValue,
         'rest_seconds': exercise.restSeconds,
         'notes': exercise.notes,
         'created_at': exercise.createdAt.toUtc().toIso8601String(),
@@ -147,6 +148,7 @@ class SqliteExerciseRepository implements ExerciseRepository {
         'exercises',
         {
           'name': exercise.name.trim(),
+          'metric_type': exercise.metricType.dbValue,
           'rest_seconds': exercise.restSeconds,
           'notes': exercise.notes,
         },
@@ -205,6 +207,7 @@ class SqliteExerciseRepository implements ExerciseRepository {
       id: row['id']! as int,
       groupIds: groupIds,
       name: row['name']! as String,
+      metricType: ExerciseMetricType.fromDb(row['metric_type'] as String?),
       restSeconds: row['rest_seconds'] as int?,
       notes: (row['notes'] as String?) ?? '',
       createdAt: DateTime.parse(row['created_at']! as String),

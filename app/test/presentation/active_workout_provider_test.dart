@@ -172,5 +172,37 @@ void main() {
         'Felt light, bar moved fast',
       );
     });
+
+    test('supports circuit training with the same exercise repeated in one workout',
+        () async {
+      final squat = await exerciseRepo.createExercise(
+        Exercise(name: 'Goblet Squat', createdAt: DateTime.utc(2026, 12, 20)),
+      );
+      final pushup = await exerciseRepo.createExercise(
+        Exercise(name: 'Push-up', createdAt: DateTime.utc(2026, 12, 20)),
+      );
+
+      await provider.startFreeWorkout('Circuit');
+      await provider.addExercises([squat.id!, pushup.id!, squat.id!]);
+
+      expect(provider.exercises.length, 3);
+      expect(
+        provider.exercises[0].instanceId,
+        isNot(provider.exercises[2].instanceId),
+      );
+
+      await provider.updateSet(0, 0, reps: 12, weightKg: 16.0);
+      await provider.updateSet(1, 0, reps: 10, weightKg: 0.0);
+      await provider.updateSet(2, 0, reps: 10, weightKg: 16.0);
+
+      // Restoring keeps round 1 and round 2 of Goblet Squat as separate blocks
+      final restored = ActiveWorkoutProvider(workoutRepository: workoutRepo);
+      await restored.restoreIfAny();
+      expect(restored.exercises.length, 3);
+      expect(restored.exercises[0].exerciseId, squat.id);
+      expect(restored.exercises[0].sets.first.reps, 12);
+      expect(restored.exercises[2].exerciseId, squat.id);
+      expect(restored.exercises[2].sets.first.reps, 10);
+    });
   });
 }

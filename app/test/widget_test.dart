@@ -68,6 +68,8 @@ class _InMemoryWorkoutRepo implements WorkoutRepository {
   @override
   Future<void> deleteSession(int id) async {}
   @override
+  Future<List<String>> getDistinctLocations() async => const [];
+  @override
   Future<List<WorkoutSet>> getSetsForSession(int sessionId) async => const [];
   @override
   Future<WorkoutSet> addSet(WorkoutSet set) async => set.copyWith(id: 1);

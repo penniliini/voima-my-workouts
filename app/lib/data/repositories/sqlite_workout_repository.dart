@@ -175,15 +175,22 @@ class SqliteWorkoutRepository implements WorkoutRepository {
 
   @override
   Future<WorkoutSession> createSession(WorkoutSession session) async {
+    final trimmedName = session.name.trim();
+    final trimmedLocation = session.location.trim();
     final id = await _db.insert('workout_sessions', {
       'template_id': session.templateId,
-      'name': session.name.trim(),
+      'name': trimmedName,
+      'location': trimmedLocation,
       'planned_for': session.plannedFor?.toUtc().toIso8601String(),
       'started_at': session.startedAt?.toUtc().toIso8601String(),
       'finished_at': session.finishedAt?.toUtc().toIso8601String(),
       'notes': session.notes,
     });
-    return session.copyWith(id: id, name: session.name.trim());
+    return session.copyWith(
+      id: id,
+      name: trimmedName,
+      location: trimmedLocation,
+    );
   }
 
   @override
@@ -193,6 +200,7 @@ class SqliteWorkoutRepository implements WorkoutRepository {
       {
         'template_id': session.templateId,
         'name': session.name.trim(),
+        'location': session.location.trim(),
         'planned_for': session.plannedFor?.toUtc().toIso8601String(),
         'started_at': session.startedAt?.toUtc().toIso8601String(),
         'finished_at': session.finishedAt?.toUtc().toIso8601String(),
@@ -210,6 +218,22 @@ class SqliteWorkoutRepository implements WorkoutRepository {
       where: 'id = ?',
       whereArgs: [id],
     );
+  }
+
+  @override
+  Future<List<String>> getDistinctLocations() async {
+    final rows = await _db.rawQuery(
+      '''
+      SELECT DISTINCT location
+      FROM workout_sessions
+      WHERE TRIM(location) != ''
+      ORDER BY location COLLATE NOCASE ASC
+      ''',
+    );
+    return rows
+        .map((r) => (r['location'] as String? ?? '').trim())
+        .where((loc) => loc.isNotEmpty)
+        .toList();
   }
 
   @override
@@ -232,6 +256,8 @@ class SqliteWorkoutRepository implements WorkoutRepository {
       'set_number': set.setNumber,
       'reps': set.reps,
       'weight_kg': set.weightKg,
+      'duration_seconds': set.durationSeconds,
+      'distance_km': set.distanceKm,
       'performed_at': set.performedAt.toUtc().toIso8601String(),
       'notes': set.notes.trim(),
     });
@@ -247,6 +273,8 @@ class SqliteWorkoutRepository implements WorkoutRepository {
         'set_number': set.setNumber,
         'reps': set.reps,
         'weight_kg': set.weightKg,
+        'duration_seconds': set.durationSeconds,
+        'distance_km': set.distanceKm,
         'performed_at': set.performedAt.toUtc().toIso8601String(),
         'notes': set.notes.trim(),
       },
@@ -361,6 +389,7 @@ class SqliteWorkoutRepository implements WorkoutRepository {
       id: row['id']! as int,
       templateId: row['template_id'] as int?,
       name: row['name']! as String,
+      location: (row['location'] as String?) ?? '',
       plannedFor: plannedForRaw != null ? DateTime.parse(plannedForRaw) : null,
       startedAt: startedAtRaw != null ? DateTime.parse(startedAtRaw) : null,
       finishedAt: finishedAtRaw != null ? DateTime.parse(finishedAtRaw) : null,
@@ -369,6 +398,7 @@ class SqliteWorkoutRepository implements WorkoutRepository {
   }
 
   WorkoutSet _setFromMap(Map<String, Object?> row) {
+    final distanceRaw = row['distance_km'];
     return WorkoutSet(
       id: row['id']! as int,
       sessionId: row['session_id']! as int,
@@ -377,6 +407,8 @@ class SqliteWorkoutRepository implements WorkoutRepository {
       setNumber: row['set_number']! as int,
       reps: row['reps']! as int,
       weightKg: (row['weight_kg']! as num).toDouble(),
+      durationSeconds: row['duration_seconds'] as int?,
+      distanceKm: distanceRaw != null ? (distanceRaw as num).toDouble() : null,
       performedAt: DateTime.parse(row['performed_at']! as String),
       notes: (row['notes'] as String?) ?? '',
     );

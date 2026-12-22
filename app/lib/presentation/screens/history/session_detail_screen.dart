@@ -14,6 +14,7 @@ import 'package:voima/presentation/state/workout_provider.dart';
 import 'package:voima/presentation/widgets/common/app_card.dart';
 import 'package:voima/presentation/widgets/common/app_page_container.dart';
 import 'package:voima/presentation/widgets/common/confirm_dialog.dart';
+import 'package:voima/presentation/widgets/common/location_input.dart';
 
 class SessionDetailScreen extends StatefulWidget {
   const SessionDetailScreen({
@@ -105,11 +106,25 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
     }
   }
 
-  Future<void> _editSet(WorkoutSet set) async {
+  Future<void> _editLocation(WorkoutSession session) async {
+    final provider = context.read<WorkoutProvider>();
+    final picked = await LocationPickerDialog.show(
+      context,
+      initialLocation: session.location,
+      suggestions: provider.locations,
+    );
+    if (picked == null || !mounted) return;
+    await provider.updateSessionLocation(session, picked);
+  }
+
+  Future<void> _editSet(WorkoutSet set, {required bool isCardio}) async {
     final result = await EditSetDialog.show(
       context,
-      initialReps: set.reps,
-      initialWeightKg: set.weightKg,
+      isCardio: isCardio,
+      initialReps: set.reps > 0 ? set.reps : null,
+      initialWeightKg: set.reps > 0 ? set.weightKg : null,
+      initialDurationSeconds: set.durationSeconds,
+      initialDistanceKm: set.distanceKm,
       initialNotes: set.notes,
     );
     if (result == null || !mounted) return;
@@ -118,6 +133,10 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
           set.copyWith(
             reps: result.reps,
             weightKg: result.weightKg,
+            durationSeconds: result.durationSeconds,
+            clearDurationSeconds: result.durationSeconds == null,
+            distanceKm: result.distanceKm,
+            clearDistanceKm: result.distanceKm == null,
             notes: result.notes,
           ),
         );
@@ -130,9 +149,10 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
     int exerciseId,
     int exerciseOrder,
     int nextSetNumber,
-    DateTime sessionDate,
-  ) async {
-    final result = await EditSetDialog.show(context);
+    DateTime sessionDate, {
+    required bool isCardio,
+  }) async {
+    final result = await EditSetDialog.show(context, isCardio: isCardio);
     if (result == null || !mounted) return;
 
     await context.read<WorkoutProvider>().addLoggedSet(
@@ -143,6 +163,8 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
             setNumber: nextSetNumber,
             reps: result.reps,
             weightKg: result.weightKg,
+            durationSeconds: result.durationSeconds,
+            distanceKm: result.distanceKm,
             performedAt: sessionDate,
             notes: result.notes,
           ),
@@ -196,10 +218,11 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
         ? WorkoutFormatters.durationInMinutes(startedAt, finishedAt)
         : null;
 
-    // Group sets by exercise preserving exercise_order.
-    final grouped = <int, List<WorkoutSet>>{};
+    // Group sets by (exerciseOrder, exerciseId) so repeated circuit exercises stay distinct.
+    final grouped = <({int order, int exerciseId}), List<WorkoutSet>>{};
     for (final s in _sets) {
-      (grouped[s.exerciseId] ??= []).add(s);
+      final key = (order: s.exerciseOrder, exerciseId: s.exerciseId);
+      (grouped[key] ??= []).add(s);
     }
 
     return Scaffold(
@@ -274,6 +297,31 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
               ],
             ),
           ),
+          if (session.location.isNotEmpty || _isEditing) ...[
+            const SizedBox(height: 8),
+            AppCard(
+              onTap: _isEditing ? () => _editLocation(session) : null,
+              child: Row(
+                children: [
+                  const Icon(Icons.location_on_outlined, size: 20),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      session.location.isNotEmpty
+                          ? session.location
+                          : l10n.noLocationSet,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        color: session.location.isNotEmpty
+                            ? null
+                            : theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  if (_isEditing) const Icon(Icons.edit_outlined),
+                ],
+              ),
+            ),
+          ],
           const SizedBox(height: 16),
           if (_loadingSets)
             const Center(child: CircularProgressIndicator())
@@ -288,7 +336,7 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
             )
           else
             ...grouped.entries.map((entry) {
-              final exerciseId = entry.key;
+              final exerciseId = entry.key.exerciseId;
               final sets = entry.value;
               final exercise = exerciseProvider.exerciseById(exerciseId);
 
@@ -338,7 +386,7 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    '${s.reps} × ${WorkoutFormatters.formatWeight(s.weightKg)} kg',
+                                    WorkoutFormatters.formatSetSummary(s),
                                     style: theme.textTheme.bodyMedium,
                                   ),
                                   if (s.notes.isNotEmpty)
@@ -358,7 +406,12 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
                               IconButton(
                                 visualDensity: VisualDensity.compact,
                                 tooltip: l10n.edit,
-                                onPressed: () => _editSet(s),
+                                onPressed: () => _editSet(
+                                  s,
+                                  isCardio:
+                                      (exercise?.isCardio ?? false) ||
+                                          s.isCardioEntry,
+                                ),
                                 icon: const Icon(Icons.edit_outlined, size: 18),
                               ),
                               IconButton(
@@ -380,6 +433,7 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
                           sets.first.exerciseOrder,
                           sets.length + 1,
                           startedAt ?? DateTime.now(),
+                          isCardio: exercise?.isCardio ?? false,
                         ),
                         icon: const Icon(Icons.add, size: 18),
                         label: Text(l10n.addSet),

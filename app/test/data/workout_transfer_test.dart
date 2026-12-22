@@ -84,10 +84,18 @@ void main() {
           createdAt: DateTime.utc(2026, 12, 1),
         ),
       );
+      final rowing = await exRepo1.createExercise(
+        Exercise(
+          name: 'Soutulaite',
+          metricType: ExerciseMetricType.cardio,
+          createdAt: DateTime.utc(2026, 12, 1),
+        ),
+      );
       final started = DateTime(2026, 12, 19, 18, 0);
       final session = await woRepo1.createSession(
         WorkoutSession(
           name: 'Jalkapäivä',
+          location: 'Vieras sali',
           startedAt: started,
           finishedAt: started.add(const Duration(minutes: 50)),
         ),
@@ -102,6 +110,20 @@ void main() {
           weightKg: 60.0,
           performedAt: started,
           notes: 'Hyvä sarja',
+        ),
+      );
+      await woRepo1.addSet(
+        WorkoutSet(
+          sessionId: session.id!,
+          exerciseId: rowing.id!,
+          exerciseOrder: 1,
+          setNumber: 1,
+          reps: 0,
+          weightKg: 0,
+          durationSeconds: 600,
+          distanceKm: 2.5,
+          performedAt: started,
+          notes: 'Alkulämpö',
         ),
       );
 
@@ -119,19 +141,30 @@ void main() {
 
       final summary1 = await transfer2.importFromCsv(csv!);
       expect(summary1.sessionsImported, 1);
-      expect(summary1.setsImported, 1);
+      expect(summary1.setsImported, 2);
       expect(summary1.rowsSkipped, 0);
 
       final importedExercises = await exRepo2.getAllExercises();
-      expect(importedExercises.map((e) => e.name), ['Takakyykky']);
+      expect(importedExercises.map((e) => e.name), containsAll(['Takakyykky', 'Soutulaite']));
+      final importedRowing =
+          importedExercises.firstWhere((e) => e.name == 'Soutulaite');
+      expect(importedRowing.metricType, ExerciseMetricType.cardio);
       final importedGroups = await exRepo2.getAllGroups();
       expect(importedGroups.map((g) => g.name), ['Jalat']);
+      final importedSessions = await woRepo2.getCompletedSessions();
+      expect(importedSessions.single.location, 'Vieras sali');
+      final importedSets =
+          await woRepo2.getSetsForSession(importedSessions.single.id!);
+      final importedRowingSet =
+          importedSets.firstWhere((s) => s.exerciseId == importedRowing.id);
+      expect(importedRowingSet.durationSeconds, 600);
+      expect(importedRowingSet.distanceKm, 2.5);
 
       // Re-importing the exact same CSV skips duplicates
       final summary2 = await transfer2.importFromCsv(csv);
       expect(summary2.sessionsImported, 0);
       expect(summary2.setsImported, 0);
-      expect(summary2.rowsSkipped, 1);
+      expect(summary2.rowsSkipped, 2);
 
       await db1.close();
       await db2.close();

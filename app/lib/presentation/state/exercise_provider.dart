@@ -37,6 +37,16 @@ class ExerciseProvider extends ChangeNotifier {
   /// Exercises filtered by [selectedGroupId], preserving frequency-first order.
   List<Exercise> get filteredExercises => filterByGroup(_selectedGroupId);
 
+  /// Pure helper to filter loaded exercises by group and optional case-insensitive name query.
+  List<Exercise> filterExercises({int? groupId, String query = ''}) {
+    final byGroup = filterByGroup(groupId);
+    final normalized = query.trim().toLowerCase();
+    if (normalized.isEmpty) return byGroup;
+    return byGroup
+        .where((e) => e.name.toLowerCase().contains(normalized))
+        .toList();
+  }
+
   /// Pure helper to filter loaded exercises by a specific group filter value.
   List<Exercise> filterByGroup(int? groupId) {
     if (groupId == null) return _exercises;
@@ -132,6 +142,7 @@ class ExerciseProvider extends ChangeNotifier {
   Future<Exercise> createExercise({
     required String name,
     List<int> groupIds = const [],
+    ExerciseMetricType metricType = ExerciseMetricType.strength,
     int? restSeconds,
     String notes = '',
   }) async {
@@ -139,6 +150,7 @@ class ExerciseProvider extends ChangeNotifier {
       Exercise(
         name: name.trim(),
         groupIds: groupIds,
+        metricType: metricType,
         restSeconds: restSeconds,
         notes: notes.trim(),
         createdAt: DateTime.now(),

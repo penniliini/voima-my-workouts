@@ -1,3 +1,6 @@
+// Domain model for a scheduled, active, or completed workout session,
+// including optional workout location and notes.
+
 /// Scheduled, active, or completed workout session.
 ///
 /// Lifecycle states:
@@ -11,15 +14,19 @@ class WorkoutSession {
     this.id,
     this.templateId,
     required this.name,
+    this.location = '',
     this.plannedFor,
     this.startedAt,
     this.finishedAt,
     this.notes = '',
   });
 
+  static const int maxLocationLength = 60;
+
   final int? id;
   final int? templateId;
   final String name;
+  final String location;
   final DateTime? plannedFor;
   final DateTime? startedAt;
   final DateTime? finishedAt;
@@ -35,6 +42,7 @@ class WorkoutSession {
     int? templateId,
     bool clearTemplateId = false,
     String? name,
+    String? location,
     DateTime? plannedFor,
     bool clearPlannedFor = false,
     DateTime? startedAt,
@@ -47,6 +55,7 @@ class WorkoutSession {
       id: id ?? this.id,
       templateId: clearTemplateId ? null : (templateId ?? this.templateId),
       name: name ?? this.name,
+      location: location ?? this.location,
       plannedFor: clearPlannedFor ? null : (plannedFor ?? this.plannedFor),
       startedAt: clearStartedAt ? null : (startedAt ?? this.startedAt),
       finishedAt: clearFinishedAt ? null : (finishedAt ?? this.finishedAt),
@@ -62,6 +71,7 @@ class WorkoutSession {
           id == other.id &&
           templateId == other.templateId &&
           name == other.name &&
+          location == other.location &&
           plannedFor == other.plannedFor &&
           startedAt == other.startedAt &&
           finishedAt == other.finishedAt &&
@@ -72,6 +82,7 @@ class WorkoutSession {
         id,
         templateId,
         name,
+        location,
         plannedFor,
         startedAt,
         finishedAt,

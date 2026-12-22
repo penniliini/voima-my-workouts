@@ -58,6 +58,18 @@ void main() {
 
       provider.selectGroup(ExerciseProvider.ungroupedFilterId);
       expect(provider.filteredExercises.map((e) => e.name), ['Plank']);
+
+      // Combined group + case-insensitive name search
+      expect(
+        provider
+            .filterExercises(groupId: legs.id, query: 'squat')
+            .map((e) => e.name),
+        ['Bodyweight Squat'],
+      );
+      expect(
+        provider.filterExercises(groupId: legs.id, query: 'plank'),
+        isEmpty,
+      );
     });
 
     test('resets selectedGroupId when the active filter group is deleted',

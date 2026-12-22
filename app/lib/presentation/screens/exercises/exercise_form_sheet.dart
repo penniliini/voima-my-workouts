@@ -50,11 +50,13 @@ class _ExerciseFormSheetState extends State<ExerciseFormSheet> {
   late final TextEditingController _restSecondsController;
   late final TextEditingController _notesController;
   late final Set<int> _selectedGroupIds;
+  late ExerciseMetricType _metricType;
 
   @override
   void initState() {
     super.initState();
     final existing = widget.existingExercise;
+    _metricType = existing?.metricType ?? ExerciseMetricType.strength;
     _nameController = TextEditingController(text: existing?.name ?? '');
     if (existing?.restSeconds != null) {
       final parts = WorkoutFormatters.splitRestSeconds(existing!.restSeconds!);
@@ -157,6 +159,7 @@ class _ExerciseFormSheetState extends State<ExerciseFormSheet> {
       saved = await provider.createExercise(
         name: name,
         groupIds: validGroupIds,
+        metricType: _metricType,
         restSeconds: restSeconds,
         notes: notes,
       );
@@ -164,6 +167,7 @@ class _ExerciseFormSheetState extends State<ExerciseFormSheet> {
       saved = widget.existingExercise!.copyWith(
         name: name,
         groupIds: validGroupIds,
+        metricType: _metricType,
         restSeconds: restSeconds,
         clearRestSeconds: restSeconds == null,
         notes: notes,
@@ -206,6 +210,30 @@ class _ExerciseFormSheetState extends State<ExerciseFormSheet> {
                     return l10n.exerciseNameRequired;
                   }
                   return null;
+                },
+              ),
+              const SizedBox(height: 16),
+              Text(
+                l10n.metricTypeLabel,
+                style: theme.textTheme.labelLarge,
+              ),
+              const SizedBox(height: 8),
+              SegmentedButton<ExerciseMetricType>(
+                segments: [
+                  ButtonSegment<ExerciseMetricType>(
+                    value: ExerciseMetricType.strength,
+                    label: Text(l10n.metricStrength),
+                    icon: const Icon(Icons.fitness_center, size: 18),
+                  ),
+                  ButtonSegment<ExerciseMetricType>(
+                    value: ExerciseMetricType.cardio,
+                    label: Text(l10n.metricCardio),
+                    icon: const Icon(Icons.directions_run, size: 18),
+                  ),
+                ],
+                selected: {_metricType},
+                onSelectionChanged: (selection) {
+                  setState(() => _metricType = selection.first);
                 },
               ),
               const SizedBox(height: 16),

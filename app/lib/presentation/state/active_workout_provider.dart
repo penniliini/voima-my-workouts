@@ -14,20 +14,27 @@ class ActiveSetDraft {
     this.savedSetId,
     this.reps,
     this.weightKg,
+    this.durationSeconds,
+    this.distanceKm,
     this.notes = '',
   });
 
   int? savedSetId;
   int? reps;
   double? weightKg;
+  int? durationSeconds;
+  double? distanceKm;
   String notes;
 
-  bool get hasValidEntry => reps != null && reps! > 0;
+  bool get hasValidEntry =>
+      (reps != null && reps! > 0) ||
+      (durationSeconds != null && durationSeconds! > 0);
 }
 
-/// One exercise block inside an active workout session.
+/// One exercise block inside an active workout session (supports repeated exercises).
 class ActiveExerciseBlock {
   ActiveExerciseBlock({
+    required this.instanceId,
     required this.exerciseId,
     required this.targetSets,
     this.targetRepsMin,
@@ -37,6 +44,7 @@ class ActiveExerciseBlock {
     this.recentHistory = const [],
   });
 
+  final int instanceId;
   final int exerciseId;
   int targetSets;
   final int? targetRepsMin;
@@ -71,6 +79,7 @@ class ActiveWorkoutProvider extends ChangeNotifier {
   WorkoutSession? _session;
   final List<ActiveExerciseBlock> _exercises = [];
   int? _activeExerciseIndex;
+  int _nextInstanceId = 0;
 
   WorkoutSession? get session => _session;
   bool get hasActiveWorkout => _session != null;
@@ -92,24 +101,31 @@ class ActiveWorkoutProvider extends ChangeNotifier {
     _exercises.clear();
 
     final savedSets = await _workoutRepo.getSetsForSession(active.id!);
-    final setsByExercise = <int, List<WorkoutSet>>{};
+    // Group saved sets by (exerciseOrder, exerciseId) so repeated exercises in a circuit stay separate.
+    final setsByOrder = <int, List<WorkoutSet>>{};
     for (final s in savedSets) {
-      (setsByExercise[s.exerciseId] ??= []).add(s);
+      (setsByOrder[s.exerciseOrder] ??= []).add(s);
     }
 
-    // Load template exercises if started from a template, then merge any extra exercises.
-    final addedExerciseIds = <int>{};
+    final restoredOrders = <int>{};
     if (active.templateId != null) {
       final templateExercises =
           await _workoutRepo.getTemplateExercises(active.templateId!);
-      for (final te in templateExercises) {
-        addedExerciseIds.add(te.exerciseId);
-        final existingSets = setsByExercise[te.exerciseId] ?? const [];
-        final drafts = _buildDrafts(existingSets, te.targetSets);
+      for (var i = 0; i < templateExercises.length; i++) {
+        final te = templateExercises[i];
+        final orderSets = setsByOrder[i];
+        final matchingSets =
+            orderSets != null && orderSets.first.exerciseId == te.exerciseId
+                ? orderSets
+                : const <WorkoutSet>[];
+        if (matchingSets.isNotEmpty) restoredOrders.add(i);
+
+        final drafts = _buildDrafts(matchingSets, te.targetSets);
         final recent = await _workoutRepo
             .getRecentSessionHistoryForExercise(te.exerciseId, limit: 2);
         _exercises.add(
           ActiveExerciseBlock(
+            instanceId: _nextInstanceId++,
             exerciseId: te.exerciseId,
             targetSets: te.targetSets,
             targetRepsMin: te.targetRepsMin,
@@ -121,20 +137,29 @@ class ActiveWorkoutProvider extends ChangeNotifier {
       }
     }
 
-    for (final entry in setsByExercise.entries) {
-      if (addedExerciseIds.contains(entry.key)) continue;
+    final remainingOrders = setsByOrder.keys
+        .where((order) => !restoredOrders.contains(order))
+        .toList()
+      ..sort();
+
+    for (final order in remainingOrders) {
+      final orderSets = setsByOrder[order]!;
+      final exerciseId = orderSets.first.exerciseId;
       final recent = await _workoutRepo
-          .getRecentSessionHistoryForExercise(entry.key, limit: 2);
+          .getRecentSessionHistoryForExercise(exerciseId, limit: 2);
       _exercises.add(
         ActiveExerciseBlock(
-          exerciseId: entry.key,
-          targetSets: entry.value.length,
-          sets: entry.value
+          instanceId: _nextInstanceId++,
+          exerciseId: exerciseId,
+          targetSets: orderSets.length,
+          sets: orderSets
               .map(
                 (s) => ActiveSetDraft(
                   savedSetId: s.id,
-                  reps: s.reps,
-                  weightKg: s.weightKg,
+                  reps: s.reps > 0 ? s.reps : null,
+                  weightKg: s.reps > 0 ? s.weightKg : null,
+                  durationSeconds: s.durationSeconds,
+                  distanceKm: s.distanceKm,
                   notes: s.notes,
                 ),
               )
@@ -195,6 +220,7 @@ class ActiveWorkoutProvider extends ChangeNotifier {
             .getRecentSessionHistoryForExercise(te.exerciseId, limit: 2);
         _exercises.add(
           ActiveExerciseBlock(
+            instanceId: _nextInstanceId++,
             exerciseId: te.exerciseId,
             targetSets: te.targetSets,
             targetRepsMin: te.targetRepsMin,
@@ -221,6 +247,7 @@ class ActiveWorkoutProvider extends ChangeNotifier {
           .getRecentSessionHistoryForExercise(exerciseId, limit: 2);
       _exercises.add(
         ActiveExerciseBlock(
+          instanceId: _nextInstanceId++,
           exerciseId: exerciseId,
           targetSets: _defaultFreeSets,
           sets: List.generate(_defaultFreeSets, (_) => ActiveSetDraft()),
@@ -284,12 +311,15 @@ class ActiveWorkoutProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Updates reps/weight/notes on a set row and immediately persists valid entries to SQLite.
+  /// Updates strength or cardio fields on a set row and immediately persists valid entries.
   Future<void> updateSet(
     int exerciseIndex,
     int setIndex, {
     int? reps,
     double? weightKg,
+    int? durationSeconds,
+    double? distanceKm,
+    bool isCardio = false,
     String? notes,
   }) async {
     final activeSession = _session;
@@ -301,13 +331,21 @@ class ActiveWorkoutProvider extends ChangeNotifier {
     final draft = block.sets[setIndex];
     if (notes != null) {
       draft.notes = notes.trim();
+    } else if (isCardio) {
+      draft.reps = null;
+      draft.weightKg = null;
+      draft.durationSeconds = durationSeconds;
+      draft.distanceKm = distanceKm;
     } else {
+      draft.durationSeconds = null;
+      draft.distanceKm = null;
       draft.reps = reps;
       draft.weightKg = weightKg;
     }
 
     if (draft.hasValidEntry) {
       final weight = draft.weightKg ?? 0.0;
+      final savedReps = draft.reps ?? 0;
       if (draft.savedSetId == null) {
         final saved = await _workoutRepo.addSet(
           WorkoutSet(
@@ -315,8 +353,10 @@ class ActiveWorkoutProvider extends ChangeNotifier {
             exerciseId: block.exerciseId,
             exerciseOrder: exerciseIndex,
             setNumber: setIndex + 1,
-            reps: draft.reps!,
+            reps: savedReps,
             weightKg: weight,
+            durationSeconds: draft.durationSeconds,
+            distanceKm: draft.distanceKm,
             performedAt: DateTime.now(),
             notes: draft.notes,
           ),
@@ -330,8 +370,10 @@ class ActiveWorkoutProvider extends ChangeNotifier {
             exerciseId: block.exerciseId,
             exerciseOrder: exerciseIndex,
             setNumber: setIndex + 1,
-            reps: draft.reps!,
+            reps: savedReps,
             weightKg: weight,
+            durationSeconds: draft.durationSeconds,
+            distanceKm: draft.distanceKm,
             performedAt: DateTime.now(),
             notes: draft.notes,
           ),
@@ -367,6 +409,20 @@ class ActiveWorkoutProvider extends ChangeNotifier {
     _session = updated;
     notifyListeners();
     return true;
+  }
+
+  /// Updates the active session's optional workout location.
+  Future<void> updateLocation(String location) async {
+    final activeSession = _session;
+    if (activeSession == null) return;
+    final trimmed = location.trim();
+    final safeLocation = trimmed.length > WorkoutSession.maxLocationLength
+        ? trimmed.substring(0, WorkoutSession.maxLocationLength)
+        : trimmed;
+    final updated = activeSession.copyWith(location: safeLocation);
+    await _workoutRepo.updateSession(updated);
+    _session = updated;
+    notifyListeners();
   }
 
   /// Finishes the workout, stamps `finishedAt = now`, and returns a summary.
@@ -420,8 +476,10 @@ class ActiveWorkoutProvider extends ChangeNotifier {
         .map(
           (s) => ActiveSetDraft(
             savedSetId: s.id,
-            reps: s.reps,
-            weightKg: s.weightKg,
+            reps: s.reps > 0 ? s.reps : null,
+            weightKg: s.reps > 0 ? s.weightKg : null,
+            durationSeconds: s.durationSeconds,
+            distanceKm: s.distanceKm,
             notes: s.notes,
           ),
         )

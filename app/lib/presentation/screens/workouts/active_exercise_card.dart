@@ -33,6 +33,9 @@ class ActiveExerciseCard extends StatelessWidget {
     int setIndex, {
     int? reps,
     double? weightKg,
+    int? durationSeconds,
+    double? distanceKm,
+    bool isCardio,
     String? notes,
   }) onUpdateSet;
   final VoidCallback onAddSet;
@@ -43,6 +46,7 @@ class ActiveExerciseCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
+    final isCardio = exercise?.isCardio ?? false;
     final repRange = WorkoutFormatters.formatRepRange(
       block.targetRepsMin,
       block.targetRepsMax,
@@ -113,19 +117,42 @@ class ActiveExerciseCard extends StatelessWidget {
           Row(
             children: [
               const SizedBox(width: 32),
-              Expanded(
-                child: Text(
-                  l10n.repsColumnLabel,
-                  style: theme.textTheme.labelMedium,
+              if (isCardio) ...[
+                Expanded(
+                  child: Text(
+                    l10n.durationMinColumnLabel,
+                    style: theme.textTheme.labelMedium,
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  l10n.weightColumnLabel,
-                  style: theme.textTheme.labelMedium,
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    l10n.durationSecColumnLabel,
+                    style: theme.textTheme.labelMedium,
+                  ),
                 ),
-              ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    l10n.distanceKmColumnLabel,
+                    style: theme.textTheme.labelMedium,
+                  ),
+                ),
+              ] else ...[
+                Expanded(
+                  child: Text(
+                    l10n.repsColumnLabel,
+                    style: theme.textTheme.labelMedium,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    l10n.weightColumnLabel,
+                    style: theme.textTheme.labelMedium,
+                  ),
+                ),
+              ],
               const SizedBox(width: 80),
             ],
           ),
@@ -133,16 +160,27 @@ class ActiveExerciseCard extends StatelessWidget {
           ...List.generate(block.sets.length, (setIndex) {
             final setDraft = block.sets[setIndex];
             return Padding(
-              key: ValueKey('${block.exerciseId}_set_$setIndex'),
+              key: ValueKey('${block.instanceId}_set_$setIndex'),
               padding: const EdgeInsets.only(bottom: 8),
               child: _ActiveSetRow(
                 setNumber: setIndex + 1,
+                isCardio: isCardio,
                 draft: setDraft,
-                onChanged: ({int? reps, double? weightKg, String? notes}) =>
+                onChanged: ({
+                  int? reps,
+                  double? weightKg,
+                  int? durationSeconds,
+                  double? distanceKm,
+                  bool isCardio = false,
+                  String? notes,
+                }) =>
                     onUpdateSet(
                   setIndex,
                   reps: reps,
                   weightKg: weightKg,
+                  durationSeconds: durationSeconds,
+                  distanceKm: distanceKm,
+                  isCardio: isCardio,
                   notes: notes,
                 ),
                 onRemove: () => onRemoveSet(setIndex),
@@ -215,14 +253,23 @@ class _RecentHistoryRow extends StatelessWidget {
 class _ActiveSetRow extends StatefulWidget {
   const _ActiveSetRow({
     required this.setNumber,
+    required this.isCardio,
     required this.draft,
     required this.onChanged,
     required this.onRemove,
   });
 
   final int setNumber;
+  final bool isCardio;
   final ActiveSetDraft draft;
-  final void Function({int? reps, double? weightKg, String? notes}) onChanged;
+  final void Function({
+    int? reps,
+    double? weightKg,
+    int? durationSeconds,
+    double? distanceKm,
+    bool isCardio,
+    String? notes,
+  }) onChanged;
   final VoidCallback onRemove;
 
   @override
@@ -232,6 +279,9 @@ class _ActiveSetRow extends StatefulWidget {
 class _ActiveSetRowState extends State<_ActiveSetRow> {
   late final TextEditingController _repsController;
   late final TextEditingController _weightController;
+  late final TextEditingController _minController;
+  late final TextEditingController _secController;
+  late final TextEditingController _distanceController;
 
   @override
   void initState() {
@@ -244,16 +294,55 @@ class _ActiveSetRowState extends State<_ActiveSetRow> {
           ? WorkoutFormatters.formatWeight(widget.draft.weightKg!)
           : '',
     );
+    if (widget.draft.durationSeconds != null &&
+        widget.draft.durationSeconds! > 0) {
+      final parts =
+          WorkoutFormatters.splitRestSeconds(widget.draft.durationSeconds!);
+      _minController = TextEditingController(
+        text: parts.minutes > 0 ? parts.minutes.toString() : '',
+      );
+      _secController = TextEditingController(
+        text: parts.seconds > 0 ? parts.seconds.toString() : '',
+      );
+    } else {
+      _minController = TextEditingController();
+      _secController = TextEditingController();
+    }
+    _distanceController = TextEditingController(
+      text: widget.draft.distanceKm != null
+          ? WorkoutFormatters.formatDistance(widget.draft.distanceKm!)
+          : '',
+    );
   }
 
   @override
   void dispose() {
     _repsController.dispose();
     _weightController.dispose();
+    _minController.dispose();
+    _secController.dispose();
+    _distanceController.dispose();
     super.dispose();
   }
 
   void _emitChange() {
+    if (widget.isCardio) {
+      final mins = int.tryParse(_minController.text.trim());
+      final secs = int.tryParse(_secController.text.trim());
+      final totalSec = WorkoutFormatters.toTotalRestSeconds(
+        minutes: mins,
+        seconds: secs,
+      );
+      final distRaw = _distanceController.text.trim().replaceAll(',', '.');
+      final dist = distRaw.isEmpty ? null : double.tryParse(distRaw);
+      widget.onChanged(
+        durationSeconds: totalSec,
+        distanceKm: dist,
+        isCardio: true,
+      );
+      return;
+    }
+
     final reps = int.tryParse(_repsController.text.trim());
     final weightNormalized =
         _weightController.text.trim().replaceAll(',', '.');
@@ -289,28 +378,64 @@ class _ActiveSetRowState extends State<_ActiveSetRow> {
                 style: theme.textTheme.labelLarge,
               ),
             ),
-            Expanded(
-              child: TextFormField(
-                controller: _repsController,
-                keyboardType: TextInputType.number,
-                textInputAction: TextInputAction.next,
-                scrollPadding: const EdgeInsets.only(bottom: 140),
-                onFieldSubmitted: (_) => FocusScope.of(context).nextFocus(),
-                onChanged: (_) => _emitChange(),
+            if (widget.isCardio) ...[
+              Expanded(
+                child: TextFormField(
+                  controller: _minController,
+                  keyboardType: TextInputType.number,
+                  textInputAction: TextInputAction.next,
+                  scrollPadding: const EdgeInsets.only(bottom: 140),
+                  onFieldSubmitted: (_) => FocusScope.of(context).nextFocus(),
+                  onChanged: (_) => _emitChange(),
+                ),
               ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: TextFormField(
-                controller: _weightController,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
-                textInputAction: TextInputAction.next,
-                scrollPadding: const EdgeInsets.only(bottom: 140),
-                onFieldSubmitted: (_) => FocusScope.of(context).nextFocus(),
-                onChanged: (_) => _emitChange(),
+              const SizedBox(width: 6),
+              Expanded(
+                child: TextFormField(
+                  controller: _secController,
+                  keyboardType: TextInputType.number,
+                  textInputAction: TextInputAction.next,
+                  scrollPadding: const EdgeInsets.only(bottom: 140),
+                  onFieldSubmitted: (_) => FocusScope.of(context).nextFocus(),
+                  onChanged: (_) => _emitChange(),
+                ),
               ),
-            ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: TextFormField(
+                  controller: _distanceController,
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
+                  textInputAction: TextInputAction.next,
+                  scrollPadding: const EdgeInsets.only(bottom: 140),
+                  onFieldSubmitted: (_) => FocusScope.of(context).nextFocus(),
+                  onChanged: (_) => _emitChange(),
+                ),
+              ),
+            ] else ...[
+              Expanded(
+                child: TextFormField(
+                  controller: _repsController,
+                  keyboardType: TextInputType.number,
+                  textInputAction: TextInputAction.next,
+                  scrollPadding: const EdgeInsets.only(bottom: 140),
+                  onFieldSubmitted: (_) => FocusScope.of(context).nextFocus(),
+                  onChanged: (_) => _emitChange(),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: TextFormField(
+                  controller: _weightController,
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
+                  textInputAction: TextInputAction.next,
+                  scrollPadding: const EdgeInsets.only(bottom: 140),
+                  onFieldSubmitted: (_) => FocusScope.of(context).nextFocus(),
+                  onChanged: (_) => _emitChange(),
+                ),
+              ),
+            ],
             IconButton(
               visualDensity: VisualDensity.compact,
               tooltip: l10n.setCommentTooltip,

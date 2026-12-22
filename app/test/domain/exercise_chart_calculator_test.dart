@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:voima/domain/logic/exercise_chart_calculator.dart';
+import 'package:voima/domain/models/exercise.dart';
 import 'package:voima/domain/models/exercise_session_history.dart';
 import 'package:voima/domain/models/workout_set.dart';
 
@@ -78,6 +79,70 @@ void main() {
       final series = ExerciseChartCalculator.build(sessions);
       expect(series.points.length, 10);
       expect(series.points.last.date, DateTime(2025, 5, 20));
+    });
+
+    test('aggregates cardio duration (minutes) and distance (km) per session',
+        () {
+      final d1 = DateTime(2026, 12, 20);
+      final d2 = DateTime(2026, 12, 22);
+      final sessions = [
+        ExerciseSessionHistory(
+          sessionId: 2,
+          sessionDate: d2,
+          sets: [
+            WorkoutSet(
+              sessionId: 2,
+              exerciseId: 10,
+              exerciseOrder: 0,
+              setNumber: 1,
+              reps: 0,
+              weightKg: 0,
+              durationSeconds: 1500, // 25 min
+              distanceKm: 5.0,
+              performedAt: d2,
+            ),
+          ],
+        ),
+        ExerciseSessionHistory(
+          sessionId: 1,
+          sessionDate: d1,
+          sets: [
+            WorkoutSet(
+              sessionId: 1,
+              exerciseId: 10,
+              exerciseOrder: 0,
+              setNumber: 1,
+              reps: 0,
+              weightKg: 0,
+              durationSeconds: 600, // 10 min
+              distanceKm: 2.0,
+              performedAt: d1,
+            ),
+            WorkoutSet(
+              sessionId: 1,
+              exerciseId: 10,
+              exerciseOrder: 0,
+              setNumber: 2,
+              reps: 0,
+              weightKg: 0,
+              durationSeconds: 600, // 10 min
+              distanceKm: 2.0,
+              performedAt: d1,
+            ),
+          ],
+        ),
+      ];
+
+      final series = ExerciseChartCalculator.build(
+        sessions,
+        metricType: ExerciseMetricType.cardio,
+      );
+      expect(series.isCardio, isTrue);
+      expect(series.points.length, 2);
+      expect(series.points[0].durationMinutes, 20.0);
+      expect(series.points[0].distanceKm, 4.0);
+      expect(series.points[1].durationMinutes, 25.0);
+      expect(series.points[1].distanceKm, 5.0);
     });
   });
 }

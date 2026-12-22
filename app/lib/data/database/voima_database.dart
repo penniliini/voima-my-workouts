@@ -1,18 +1,35 @@
 // Opens and migrates the local SQLite database (7 relational tables with foreign keys).
-// Provides both on-device persistent open() and in-memory openInMemory() for unit tests.
+// Supports mobile (sqflite), desktop (sqflite_common_ffi), and in-memory unit tests.
+
+import 'dart:io';
 
 import 'package:path/path.dart' as p;
-import 'package:sqflite/sqflite.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
-/// SQLite database setup and 7-table schema definition for Voima.
 class VoimaDatabase {
   VoimaDatabase._();
 
   static const String _databaseName = 'voima.db';
-  static const int _databaseVersion = 5;
+  static const int _databaseVersion = 7;
 
-  /// Opens the persistent on-device SQLite database.
+  /// Opens the persistent on-device SQLite database on Android, iOS, and Desktop.
   static Future<Database> open() async {
+    if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
+      sqfliteFfiInit();
+      final supportDir = await getApplicationSupportDirectory();
+      final path = p.join(supportDir.path, _databaseName);
+      return databaseFactoryFfi.openDatabase(
+        path,
+        options: OpenDatabaseOptions(
+          version: _databaseVersion,
+          onConfigure: _onConfigure,
+          onCreate: _onCreate,
+          onUpgrade: _onUpgrade,
+        ),
+      );
+    }
+
     final dbPath = await getDatabasesPath();
     final path = p.join(dbPath, _databaseName);
     return openDatabase(
@@ -63,6 +80,7 @@ class VoimaDatabase {
       CREATE TABLE exercises (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         name TEXT NOT NULL COLLATE NOCASE,
+        metric_type TEXT NOT NULL DEFAULT 'strength',
         rest_seconds INTEGER,
         notes TEXT NOT NULL DEFAULT '',
         created_at TEXT NOT NULL
@@ -104,6 +122,7 @@ class VoimaDatabase {
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         template_id INTEGER REFERENCES workout_templates(id) ON DELETE SET NULL,
         name TEXT NOT NULL,
+        location TEXT NOT NULL DEFAULT '',
         planned_for TEXT,
         started_at TEXT,
         finished_at TEXT,
@@ -120,6 +139,8 @@ class VoimaDatabase {
         set_number INTEGER NOT NULL,
         reps INTEGER NOT NULL,
         weight_kg REAL NOT NULL,
+        duration_seconds INTEGER,
+        distance_km REAL,
         performed_at TEXT NOT NULL,
         notes TEXT NOT NULL DEFAULT ''
       )
@@ -220,6 +241,34 @@ class VoimaDatabase {
       if (!setCols.any((c) => c['name'] == 'notes')) {
         await db.execute(
           "ALTER TABLE workout_sets ADD COLUMN notes TEXT NOT NULL DEFAULT ''",
+        );
+      }
+    }
+    if (oldVersion < 6) {
+      final sessionCols =
+          await db.rawQuery('PRAGMA table_info(workout_sessions)');
+      if (!sessionCols.any((c) => c['name'] == 'location')) {
+        await db.execute(
+          "ALTER TABLE workout_sessions ADD COLUMN location TEXT NOT NULL DEFAULT ''",
+        );
+      }
+    }
+    if (oldVersion < 7) {
+      final exCols = await db.rawQuery('PRAGMA table_info(exercises)');
+      if (!exCols.any((c) => c['name'] == 'metric_type')) {
+        await db.execute(
+          "ALTER TABLE exercises ADD COLUMN metric_type TEXT NOT NULL DEFAULT 'strength'",
+        );
+      }
+      final setCols = await db.rawQuery('PRAGMA table_info(workout_sets)');
+      if (!setCols.any((c) => c['name'] == 'duration_seconds')) {
+        await db.execute(
+          'ALTER TABLE workout_sets ADD COLUMN duration_seconds INTEGER',
+        );
+      }
+      if (!setCols.any((c) => c['name'] == 'distance_km')) {
+        await db.execute(
+          'ALTER TABLE workout_sets ADD COLUMN distance_km REAL',
         );
       }
     }

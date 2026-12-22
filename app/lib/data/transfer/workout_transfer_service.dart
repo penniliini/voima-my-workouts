@@ -73,11 +73,15 @@ class WorkoutTransferService {
             date: dateStr,
             time: timeStr,
             workoutName: session.name,
+            location: session.location,
             exerciseName: exercise?.name ?? 'Exercise #${s.exerciseId}',
+            metricType: exercise?.metricType ?? ExerciseMetricType.strength,
             groups: exerciseGroups,
             setNumber: s.setNumber,
             reps: s.reps,
             weightKg: s.weightKg,
+            durationSeconds: s.durationSeconds,
+            distanceKm: s.distanceKm,
             restSeconds: exercise?.restSeconds,
             notes: s.notes,
           ),
@@ -125,6 +129,7 @@ class WorkoutTransferService {
     final groupedRows = <String, List<VoimaCsvRow>>{};
     final sessionDates = <String, DateTime>{};
     final sessionNames = <String, String>{};
+    final sessionLocations = <String, String>{};
 
     for (final row in parsed.rows) {
       final dt = row.toDateTime()!;
@@ -136,6 +141,9 @@ class WorkoutTransferService {
       (groupedRows[key] ??= []).add(row);
       sessionDates[key] = dt;
       sessionNames[key] = row.workoutName;
+      if (row.location.isNotEmpty && !sessionLocations.containsKey(key)) {
+        sessionLocations[key] = row.location;
+      }
     }
 
     var sessionsImported = 0;
@@ -150,6 +158,7 @@ class WorkoutTransferService {
       final session = await _workoutRepo.createSession(
         WorkoutSession(
           name: sessionNames[key]!,
+          location: sessionLocations[key] ?? '',
           startedAt: startedAt,
           finishedAt: finishedAt,
         ),
@@ -178,6 +187,7 @@ class WorkoutTransferService {
             Exercise(
               name: row.exerciseName.trim(),
               groupIds: groupIds,
+              metricType: row.metricType,
               restSeconds: row.restSeconds,
               createdAt: startedAt,
             ),
@@ -198,6 +208,8 @@ class WorkoutTransferService {
             setNumber: row.setNumber,
             reps: row.reps,
             weightKg: row.weightKg,
+            durationSeconds: row.durationSeconds,
+            distanceKm: row.distanceKm,
             performedAt: startedAt,
             notes: row.notes,
           ),

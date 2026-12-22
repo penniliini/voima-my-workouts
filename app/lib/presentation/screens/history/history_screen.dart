@@ -88,6 +88,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   if (startedAt != null)
                     '${WorkoutFormatters.formatDate(startedAt)} · ${WorkoutFormatters.formatTime(startedAt)}',
                   if (duration != null) l10n.durationShort(duration),
+                  if (session.location.isNotEmpty) session.location,
                 ];
 
                 return AppCard(

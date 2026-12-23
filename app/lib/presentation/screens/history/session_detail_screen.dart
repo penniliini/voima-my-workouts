@@ -15,6 +15,7 @@ import 'package:voima/presentation/widgets/common/app_card.dart';
 import 'package:voima/presentation/widgets/common/app_page_container.dart';
 import 'package:voima/presentation/widgets/common/confirm_dialog.dart';
 import 'package:voima/presentation/widgets/common/location_input.dart';
+import 'package:voima/presentation/widgets/common/rename_workout_dialog.dart';
 
 class SessionDetailScreen extends StatefulWidget {
   const SessionDetailScreen({
@@ -115,6 +116,37 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
     );
     if (picked == null || !mounted) return;
     await provider.updateSessionLocation(session, picked);
+  }
+
+  Future<void> _editName(WorkoutSession session) async {
+    final renamed = await RenameWorkoutDialog.show(
+      context,
+      initialName: session.name,
+    );
+    if (renamed == null || !mounted) return;
+    await context.read<WorkoutProvider>().updateSessionName(session, renamed);
+  }
+
+  Future<void> _saveAsProgram(WorkoutSession session) async {
+    if (_sets.isEmpty) return;
+    final l10n = AppLocalizations.of(context)!;
+    final programName = await RenameWorkoutDialog.show(
+      context,
+      initialName: session.name,
+      title: l10n.saveAsProgramTitle,
+    );
+    if (programName == null || !mounted) return;
+
+    final saved = await context.read<WorkoutProvider>().saveSessionAsTemplate(
+          name: programName,
+          sets: _sets,
+          notes: session.notes,
+        );
+    if (saved != null && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.savedAsProgramMessage(saved.name))),
+      );
+    }
   }
 
   Future<void> _editSet(WorkoutSet set, {required bool isCardio}) async {
@@ -227,8 +259,35 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(session.name),
+        title: _isEditing
+            ? GestureDetector(
+                onTap: () => _editName(session),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        session.name,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Icon(
+                      Icons.edit_outlined,
+                      size: 18,
+                      color: theme.colorScheme.primary,
+                    ),
+                  ],
+                ),
+              )
+            : Text(session.name),
         actions: [
+          if (_sets.isNotEmpty)
+            IconButton(
+              tooltip: l10n.saveAsProgramTooltip,
+              onPressed: () => _saveAsProgram(session),
+              icon: const Icon(Icons.bookmark_add_outlined),
+            ),
           IconButton(
             tooltip: _isEditing ? l10n.done : l10n.edit,
             onPressed: _toggleEditMode,

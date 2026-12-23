@@ -88,6 +88,45 @@ class VoimaCsvParseResult {
   final int skippedCount;
 }
 
+/// Single flat row in the Voima Programs CSV format (1 row = 1 exercise slot in a template).
+class VoimaProgramCsvRow {
+  const VoimaProgramCsvRow({
+    required this.programName,
+    this.programNotes = '',
+    required this.exerciseOrder,
+    required this.exerciseName,
+    this.metricType = ExerciseMetricType.strength,
+    this.groups = const [],
+    this.targetSets = 3,
+    this.targetRepsMin,
+    this.targetRepsMax,
+    this.restSeconds,
+    this.exerciseNotes = '',
+  });
+
+  final String programName;
+  final String programNotes;
+  final int exerciseOrder;
+  final String exerciseName;
+  final ExerciseMetricType metricType;
+  final List<String> groups;
+  final int targetSets;
+  final int? targetRepsMin;
+  final int? targetRepsMax;
+  final int? restSeconds;
+  final String exerciseNotes;
+}
+
+class VoimaProgramCsvParseResult {
+  const VoimaProgramCsvParseResult({
+    required this.rows,
+    required this.skippedCount,
+  });
+
+  final List<VoimaProgramCsvRow> rows;
+  final int skippedCount;
+}
+
 class VoimaCsvCodec {
   VoimaCsvCodec._();
 
@@ -260,6 +299,146 @@ class VoimaCsvCodec {
     }
 
     return VoimaCsvParseResult(rows: rows, skippedCount: skipped);
+  }
+
+  static const List<String> programHeaders = [
+    'program_name',
+    'program_notes',
+    'exercise_order',
+    'exercise',
+    'metric_type',
+    'groups',
+    'target_sets',
+    'target_reps_min',
+    'target_reps_max',
+    'rest_seconds',
+    'exercise_notes',
+  ];
+
+  /// Returns true when the CSV header identifies a Voima Programs file (`program_name`).
+  static bool isProgramsCsv(String rawContent) {
+    final cleaned = rawContent.startsWith('\uFEFF')
+        ? rawContent.substring(1)
+        : rawContent;
+    final lines = _splitCsvLines(cleaned);
+    if (lines.isEmpty) return false;
+    final delimiter = _detectDelimiter(lines.first);
+    final headerCells = _parseLine(lines.first, delimiter)
+        .map((c) => c.trim().toLowerCase())
+        .toList();
+    return headerCells.contains('program_name');
+  }
+
+  /// Encodes workout program rows as UTF-8 CSV with BOM for Excel compatibility.
+  static String encodePrograms(List<VoimaProgramCsvRow> rows) {
+    final buffer = StringBuffer('\uFEFF');
+    buffer.writeln(programHeaders.join(','));
+
+    for (final row in rows) {
+      final fields = [
+        row.programName,
+        row.programNotes,
+        row.exerciseOrder.toString(),
+        row.exerciseName,
+        row.metricType.dbValue,
+        row.groups.join(' | '),
+        row.targetSets.toString(),
+        row.targetRepsMin?.toString() ?? '',
+        row.targetRepsMax?.toString() ?? '',
+        row.restSeconds?.toString() ?? '',
+        row.exerciseNotes,
+      ];
+      buffer.writeln(fields.map(_escapeField).join(','));
+    }
+
+    return buffer.toString();
+  }
+
+  /// Decodes a Voima Programs CSV string into validated [VoimaProgramCsvRow]s.
+  static VoimaProgramCsvParseResult decodePrograms(String rawContent) {
+    final cleaned = rawContent.startsWith('\uFEFF')
+        ? rawContent.substring(1)
+        : rawContent;
+    final lines = _splitCsvLines(cleaned);
+    if (lines.isEmpty) {
+      return const VoimaProgramCsvParseResult(rows: [], skippedCount: 0);
+    }
+
+    final delimiter = _detectDelimiter(lines.first);
+    final headerCells = _parseLine(lines.first, delimiter)
+        .map((c) => c.trim().toLowerCase())
+        .toList();
+
+    final colIndex = <String, int>{};
+    for (var i = 0; i < headerCells.length; i++) {
+      colIndex[headerCells[i]] = i;
+    }
+
+    if (!colIndex.containsKey('program_name') ||
+        !colIndex.containsKey('exercise')) {
+      throw const FormatException('Missing required Voima Programs CSV headers.');
+    }
+
+    final rows = <VoimaProgramCsvRow>[];
+    var skipped = 0;
+
+    for (var lineIdx = 1; lineIdx < lines.length; lineIdx++) {
+      final line = lines[lineIdx];
+      if (line.trim().isEmpty) continue;
+      final cells = _parseLine(line, delimiter);
+
+      String cell(String key) {
+        final idx = colIndex[key];
+        if (idx == null || idx >= cells.length) return '';
+        return cells[idx].trim();
+      }
+
+      final programName = cell('program_name');
+      final exercise = cell('exercise');
+      if (programName.isEmpty || exercise.isEmpty) {
+        skipped++;
+        continue;
+      }
+
+      final order = int.tryParse(cell('exercise_order')) ?? (rows.length + 1);
+      final targetSetsRaw = int.tryParse(cell('target_sets')) ?? 3;
+      final targetSets = targetSetsRaw > 0 ? targetSetsRaw : 3;
+      final minRepsRaw = cell('target_reps_min');
+      final maxRepsRaw = cell('target_reps_max');
+      final targetRepsMin =
+          minRepsRaw.isEmpty ? null : int.tryParse(minRepsRaw);
+      final targetRepsMax =
+          maxRepsRaw.isEmpty ? null : int.tryParse(maxRepsRaw);
+      final restRaw = cell('rest_seconds');
+      final restSeconds = restRaw.isEmpty ? null : int.tryParse(restRaw);
+
+      final groupsRaw = cell('groups');
+      final groups = groupsRaw.isEmpty
+          ? const <String>[]
+          : groupsRaw
+              .split(RegExp(r'[|;]'))
+              .map((g) => g.trim())
+              .where((g) => g.isNotEmpty)
+              .toList();
+
+      rows.add(
+        VoimaProgramCsvRow(
+          programName: programName,
+          programNotes: cell('program_notes'),
+          exerciseOrder: order,
+          exerciseName: exercise,
+          metricType: ExerciseMetricType.fromDb(cell('metric_type')),
+          groups: groups,
+          targetSets: targetSets,
+          targetRepsMin: targetRepsMin,
+          targetRepsMax: targetRepsMax,
+          restSeconds: restSeconds,
+          exerciseNotes: cell('exercise_notes'),
+        ),
+      );
+    }
+
+    return VoimaProgramCsvParseResult(rows: rows, skippedCount: skipped);
   }
 
   static String _escapeField(String value) {

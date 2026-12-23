@@ -10,13 +10,50 @@ import 'package:voima/presentation/screens/workouts/active_exercise_card.dart';
 import 'package:voima/presentation/state/active_workout_provider.dart';
 import 'package:voima/presentation/state/exercise_provider.dart';
 import 'package:voima/presentation/state/workout_provider.dart';
+import 'package:voima/presentation/state/workout_timer_provider.dart';
 import 'package:voima/presentation/widgets/common/app_button.dart';
 import 'package:voima/presentation/widgets/common/app_card.dart';
 import 'package:voima/presentation/widgets/common/confirm_dialog.dart';
 import 'package:voima/presentation/widgets/common/location_input.dart';
+import 'package:voima/presentation/widgets/common/rename_workout_dialog.dart';
+import 'package:voima/presentation/widgets/common/workout_timer_sheet.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
 
-class ActiveWorkoutScreen extends StatelessWidget {
+class ActiveWorkoutScreen extends StatefulWidget {
   const ActiveWorkoutScreen({super.key});
+
+  @override
+  State<ActiveWorkoutScreen> createState() => _ActiveWorkoutScreenState();
+}
+
+class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
+  int _lastSeenCompletedEvents = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _lastSeenCompletedEvents =
+        context.read<WorkoutTimerProvider>().completedEvents;
+    _setWakelock(true);
+  }
+
+  @override
+  void dispose() {
+    _setWakelock(false);
+    super.dispose();
+  }
+
+  Future<void> _setWakelock(bool enabled) async {
+    try {
+      if (enabled) {
+        await WakelockPlus.enable();
+      } else {
+        await WakelockPlus.disable();
+      }
+    } catch (_) {
+      // Ignore platform channel errors in headless test environments.
+    }
+  }
 
   Future<void> _editStartTime(BuildContext context) async {
     final l10n = AppLocalizations.of(context)!;
@@ -68,6 +105,17 @@ class ActiveWorkoutScreen extends StatelessWidget {
     await workoutProvider.loadAll();
   }
 
+  Future<void> _editName(BuildContext context) async {
+    final activeProvider = context.read<ActiveWorkoutProvider>();
+    final current = activeProvider.session?.name ?? '';
+    final renamed = await RenameWorkoutDialog.show(
+      context,
+      initialName: current,
+    );
+    if (renamed == null || !context.mounted) return;
+    await activeProvider.updateName(renamed);
+  }
+
   Future<void> _addExercise(BuildContext context) async {
     final activeProvider = context.read<ActiveWorkoutProvider>();
     final counts = <int, int>{};
@@ -94,6 +142,7 @@ class ActiveWorkoutScreen extends StatelessWidget {
     );
     if (!confirmed || !context.mounted) return;
 
+    context.read<WorkoutTimerProvider>().stop();
     final summary = await context.read<ActiveWorkoutProvider>().finishWorkout();
     if (summary == null || !context.mounted) return;
 
@@ -138,6 +187,7 @@ class ActiveWorkoutScreen extends StatelessWidget {
       isDestructive: true,
     );
     if (!confirmed || !context.mounted) return;
+    context.read<WorkoutTimerProvider>().stop();
     await context.read<ActiveWorkoutProvider>().discardWorkout();
     if (context.mounted) Navigator.of(context).pop();
   }
@@ -148,19 +198,37 @@ class ActiveWorkoutScreen extends StatelessWidget {
     final theme = Theme.of(context);
     final activeProvider = context.watch<ActiveWorkoutProvider>();
     final exerciseProvider = context.watch<ExerciseProvider>();
+    final timerProvider = context.watch<WorkoutTimerProvider>();
     final session = activeProvider.session;
+
+    if (timerProvider.completedEvents > _lastSeenCompletedEvents) {
+      _lastSeenCompletedEvents = timerProvider.completedEvents;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(l10n.timerDoneMessage),
+            action: SnackBarAction(
+              label: l10n.timerRestart,
+              onPressed: () => context.read<WorkoutTimerProvider>().restart(),
+            ),
+          ),
+        );
+      });
+    }
 
     if (session == null) {
       return const Scaffold(body: SizedBox.shrink());
     }
 
-    final startedLabel = session.startedAt != null
-        ? l10n.startedAtShort(WorkoutFormatters.formatTime(session.startedAt!))
+    final currentExBlock = activeProvider.currentExercise;
+    final suggestedRestSeconds = currentExBlock != null
+        ? exerciseProvider.exerciseById(currentExBlock.exerciseId)?.restSeconds
+        : null;
+
+    final startedTimeText = session.startedAt != null
+        ? WorkoutFormatters.formatTime(session.startedAt!)
         : '';
-    final subtitleText = [
-      if (startedLabel.isNotEmpty) startedLabel,
-      if (session.location.isNotEmpty) session.location,
-    ].join(' · ');
 
     final allBlocks = activeProvider.exercises;
     final activeIdx = activeProvider.activeExerciseIndex;
@@ -178,53 +246,106 @@ class ActiveWorkoutScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(session.name),
-            if (subtitleText.isNotEmpty)
-              GestureDetector(
-                onTap: () => _editStartTime(context),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Flexible(
-                      child: Text(
-                        subtitleText,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: theme.colorScheme.primary,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    Icon(
-                      Icons.edit_outlined,
-                      size: 14,
-                      color: theme.colorScheme.primary,
-                    ),
-                  ],
+        title: GestureDetector(
+          onTap: () => _editName(context),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: Text(
+                  session.name,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
-          ],
+              const SizedBox(width: 6),
+              Icon(
+                Icons.edit_outlined,
+                size: 18,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ],
+          ),
         ),
-        actions: [
-          IconButton(
-            tooltip: l10n.editLocation,
-            onPressed: () => _editLocation(context),
-            icon: const Icon(Icons.location_on_outlined),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(48),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 8, 8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        if (timerProvider.isActive)
+                          ActionChip(
+                            avatar: Icon(
+                              timerProvider.isRunning
+                                  ? Icons.timer
+                                  : Icons.pause,
+                              size: 16,
+                              color: theme.colorScheme.onPrimaryContainer,
+                            ),
+                            backgroundColor: theme.colorScheme.primaryContainer,
+                            label: Text(
+                              WorkoutFormatters.formatClockDuration(
+                                timerProvider.remainingSeconds,
+                              ),
+                              style: theme.textTheme.labelLarge?.copyWith(
+                                color: theme.colorScheme.onPrimaryContainer,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            ),
+                            onPressed: () => WorkoutTimerSheet.show(
+                              context,
+                              suggestedSeconds: suggestedRestSeconds,
+                            ),
+                          )
+                        else
+                          ActionChip(
+                            avatar: const Icon(Icons.timer_outlined, size: 16),
+                            label: Text(l10n.timerTitle),
+                            onPressed: () => WorkoutTimerSheet.show(
+                              context,
+                              suggestedSeconds: suggestedRestSeconds,
+                            ),
+                          ),
+                        const SizedBox(width: 6),
+                        ActionChip(
+                          avatar: const Icon(
+                            Icons.location_on_outlined,
+                            size: 16,
+                          ),
+                          label: Text(
+                            session.location.isNotEmpty
+                                ? session.location
+                                : l10n.noLocationSet,
+                          ),
+                          onPressed: () => _editLocation(context),
+                        ),
+                        if (startedTimeText.isNotEmpty) ...[
+                          const SizedBox(width: 6),
+                          ActionChip(
+                            avatar: const Icon(Icons.schedule, size: 16),
+                            label: Text(startedTimeText),
+                            onPressed: () => _editStartTime(context),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+                IconButton(
+                  tooltip: l10n.discardWorkout,
+                  onPressed: () => _discardWorkout(context),
+                  icon: const Icon(Icons.delete_outline),
+                ),
+              ],
+            ),
           ),
-          IconButton(
-            tooltip: l10n.editStartTime,
-            onPressed: () => _editStartTime(context),
-            icon: const Icon(Icons.schedule),
-          ),
-          IconButton(
-            tooltip: l10n.discardWorkout,
-            onPressed: () => _discardWorkout(context),
-            icon: const Icon(Icons.delete_outline),
-          ),
-        ],
+        ),
       ),
       body: allBlocks.isEmpty
           ? Center(

@@ -459,11 +459,11 @@ class AppLocalizationsFi extends AppLocalizations {
   String get exportCsvEmpty => 'Ei vielä valmiita treenejä vietäväksi.';
 
   @override
-  String get importCsvTitle => 'Tuo treenit (CSV)';
+  String get importCsvTitle => 'Tuo CSV (treenit tai ohjelmat)';
 
   @override
   String get importCsvSubtitle =>
-      'Tuo treenihistoria Voima CSV -tiedostosta. Puuttuvat liikkeet ja ryhmät luodaan automaattisesti.';
+      'Tunnistaa automaattisesti treenihistorian tai treeniohjelmat. Puuttuvat liikkeet ja ryhmät luodaan automaattisesti.';
 
   @override
   String importSuccessSummary(int sessions, int sets, int skipped) {
@@ -501,7 +501,7 @@ class AppLocalizationsFi extends AppLocalizations {
   String get editLocation => 'Treenin paikka';
 
   @override
-  String get noLocationSet => 'Lisää paikka';
+  String get noLocationSet => 'Paikka';
 
   @override
   String get metricTypeLabel => 'Seurantatapa';
@@ -532,4 +532,83 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get chartLegendDistance => 'km';
+
+  @override
+  String get timerTitle => 'Ajastin';
+
+  @override
+  String get timerQuickPresets => 'Pikavalinnat';
+
+  @override
+  String get timerCustomLabel => 'Oma aika';
+
+  @override
+  String get timerStart => 'Käynnistä';
+
+  @override
+  String get timerPause => 'Tauko';
+
+  @override
+  String get timerResume => 'Jatka';
+
+  @override
+  String get timerStop => 'Lopeta';
+
+  @override
+  String get timerRestart => 'Uudelleen';
+
+  @override
+  String get timerDoneMessage => 'Aika täynnä!';
+
+  @override
+  String get statMaxSet => 'Suurin sarja';
+
+  @override
+  String get statTotalSets => 'Sarjoja yhteensä';
+
+  @override
+  String get statTotalDistance => 'Kilometrit yhteensä';
+
+  @override
+  String get statTotalEntries => 'Suoritteita yhteensä';
+
+  @override
+  String get renameWorkoutTitle => 'Nimeä treeni uudelleen';
+
+  @override
+  String get workoutNameLabel => 'Treenin nimi';
+
+  @override
+  String get workoutNameRequired => 'Treenin nimi ei voi olla tyhjä.';
+
+  @override
+  String get exportProgramsCsvTitle => 'Vie treeniohjelmat (CSV)';
+
+  @override
+  String get exportProgramsCsvSubtitle =>
+      'Jaa tai varmuuskopioi tallennetut treenipohjat liikkeineen ja ryhmineen.';
+
+  @override
+  String get exportProgramsEmpty =>
+      'Ei vielä tallennettuja treeniohjelmia vietäväksi.';
+
+  @override
+  String importProgramsSuccessSummary(
+    int programs,
+    int exercises,
+    int skipped,
+  ) {
+    return 'Tuotiin $programs ohjelmaa ja $exercises liikettä ($skipped ohitettu).';
+  }
+
+  @override
+  String get saveAsProgramTooltip => 'Tallenna treenipohjaksi';
+
+  @override
+  String get saveAsProgramTitle => 'Tallenna treenipohjaksi';
+
+  @override
+  String savedAsProgramMessage(String name) {
+    return 'Tallennettu treenipohjaksi \"$name\".';
+  }
 }

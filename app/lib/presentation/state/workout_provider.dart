@@ -201,6 +201,52 @@ class WorkoutProvider extends ChangeNotifier {
     await loadAll();
   }
 
+  Future<void> updateSessionName(
+    WorkoutSession session,
+    String name,
+  ) async {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) return;
+    await _workoutRepo.updateSession(session.copyWith(name: trimmed));
+    await loadAll();
+  }
+
+  /// Creates a new reusable [WorkoutTemplate] from a completed session's logged sets.
+  /// Preserves exercise order, circuit repeats, and performed set counts.
+  Future<WorkoutTemplate?> saveSessionAsTemplate({
+    required String name,
+    required List<WorkoutSet> sets,
+    String notes = '',
+  }) async {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty || sets.isEmpty) return null;
+
+    final grouped = <({int order, int exerciseId}), int>{};
+    for (final s in sets) {
+      final key = (order: s.exerciseOrder, exerciseId: s.exerciseId);
+      grouped[key] = (grouped[key] ?? 0) + 1;
+    }
+
+    final entries = grouped.entries.toList()
+      ..sort((a, b) => a.key.order.compareTo(b.key.order));
+
+    final templateExercises = [
+      for (var i = 0; i < entries.length; i++)
+        TemplateExercise(
+          templateId: 0,
+          exerciseId: entries[i].key.exerciseId,
+          sortOrder: i,
+          targetSets: entries[i].value,
+        ),
+    ];
+
+    return saveTemplate(
+      name: trimmed,
+      notes: notes,
+      exercises: templateExercises,
+    );
+  }
+
   Future<void> updateLoggedSet(WorkoutSet updatedSet) async {
     await _workoutRepo.updateSet(updatedSet);
     notifyListeners();

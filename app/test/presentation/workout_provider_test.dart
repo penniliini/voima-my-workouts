@@ -126,10 +126,16 @@ void main() {
         ['Upper Body'],
       );
 
-      // Update location on a completed session
+      // Update location and name on a completed session
       await provider.updateSessionLocation(s1, 'Koti');
       expect(provider.completedSessionById(s1.id!)!.location, 'Koti');
       expect(provider.locations, ['Koti', 'Vieras sali']);
+
+      await provider.updateSessionName(
+        provider.completedSessionById(s1.id!)!,
+        'Jalat',
+      );
+      expect(provider.completedSessionById(s1.id!)!.name, 'Jalat');
 
       // Reject future timestamp, accept past timestamp preserving 50 min duration
       final futureOk = await provider.updateSessionStartTime(
@@ -157,6 +163,19 @@ void main() {
 
       await provider.deleteCompletedSession(s2.id!);
       expect(provider.completedSessions.map((s) => s.id), [s1.id]);
+
+      // Save completed session as a reusable workout template
+      final setsForS1 = await provider.getSetsForSession(s1.id!);
+      final savedTemplate = await provider.saveSessionAsTemplate(
+        name: 'Jalat pohja',
+        sets: setsForS1,
+      );
+      expect(savedTemplate, isNotNull);
+      expect(savedTemplate!.name, 'Jalat pohja');
+      final templateItems = provider.exercisesForTemplate(savedTemplate.id!);
+      expect(templateItems.length, 1);
+      expect(templateItems.first.exerciseId, squat.id);
+      expect(templateItems.first.targetSets, 1);
     });
   });
 }

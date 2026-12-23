@@ -238,8 +238,8 @@
   "exportCsvTitle": "Export workouts (CSV)",
   "exportCsvSubtitle": "Save or share all completed workouts as an Excel-compatible CSV file.",
   "exportCsvEmpty": "No completed workouts to export yet.",
-  "importCsvTitle": "Import workouts (CSV)",
-  "importCsvSubtitle": "Import workout history from a Voima CSV file. Missing exercises and groups are created automatically.",
+  "importCsvTitle": "Import CSV (workouts or programs)",
+  "importCsvSubtitle": "Auto-detects workout history or workout programs. Missing exercises and groups are created automatically.",
   "importSuccessSummary": "Imported {sessions} workouts and {sets} sets ({skipped} skipped).",
   "@importSuccessSummary": {
     "placeholders": {
@@ -280,5 +280,48 @@
   "invalidDuration": "Enter a valid duration (at least 1 second).",
   "invalidDistance": "Enter a valid distance (0 or more km).",
   "chartLegendDuration": "Min",
-  "chartLegendDistance": "km"
+  "chartLegendDistance": "km",
+  "timerTitle": "Countdown timer",
+  "timerQuickPresets": "Quick presets",
+  "timerCustomLabel": "Custom duration",
+  "timerStart": "Start",
+  "timerPause": "Pause",
+  "timerResume": "Resume",
+  "timerStop": "Stop",
+  "timerRestart": "Restart",
+  "timerDoneMessage": "Time's up!",
+  "statMaxSet": "Best set",
+  "statTotalSets": "Total sets",
+  "statTotalDistance": "Total distance",
+  "statTotalEntries": "Total logs",
+  "renameWorkoutTitle": "Rename workout",
+  "workoutNameLabel": "Workout name",
+  "workoutNameRequired": "Workout name cannot be empty.",
+  "exportProgramsCsvTitle": "Export programs (CSV)",
+  "exportProgramsCsvSubtitle": "Share or back up all saved workout templates with exercises and groups.",
+  "exportProgramsEmpty": "No saved workout programs to export yet.",
+  "importProgramsSuccessSummary": "Imported {programs} programs and {exercises} exercises ({skipped} skipped).",
+  "@importProgramsSuccessSummary": {
+    "placeholders": {
+      "programs": {
+        "type": "int"
+      },
+      "exercises": {
+        "type": "int"
+      },
+      "skipped": {
+        "type": "int"
+      }
+    }
+  },
+  "saveAsProgramTooltip": "Save as workout program",
+  "saveAsProgramTitle": "Save as program",
+  "savedAsProgramMessage": "Saved \"{name}\" to Templates.",
+  "@savedAsProgramMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

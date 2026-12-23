@@ -14,6 +14,7 @@ import 'package:voima/presentation/screens/app_shell.dart';
 import 'package:voima/presentation/state/active_workout_provider.dart';
 import 'package:voima/presentation/state/exercise_provider.dart';
 import 'package:voima/presentation/state/workout_provider.dart';
+import 'package:voima/presentation/state/workout_timer_provider.dart';
 import 'package:voima/presentation/theme/app_theme.dart';
 
 Future<void> main() async {
@@ -67,6 +68,9 @@ class VoimaApp extends StatelessWidget {
           create: (_) => ActiveWorkoutProvider(
             workoutRepository: workoutRepository,
           )..restoreIfAny(),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => WorkoutTimerProvider(),
         ),
       ],
       child: MaterialApp(

@@ -425,6 +425,17 @@ class ActiveWorkoutProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Renames the active workout session (ignores empty names).
+  Future<void> updateName(String name) async {
+    final activeSession = _session;
+    final trimmed = name.trim();
+    if (activeSession == null || trimmed.isEmpty) return;
+    final updated = activeSession.copyWith(name: trimmed);
+    await _workoutRepo.updateSession(updated);
+    _session = updated;
+    notifyListeners();
+  }
+
   /// Finishes the workout, stamps `finishedAt = now`, and returns a summary.
   Future<CompletedWorkoutSummary?> finishWorkout() async {
     final activeSession = _session;

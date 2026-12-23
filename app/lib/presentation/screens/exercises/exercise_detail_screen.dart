@@ -3,6 +3,7 @@
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:voima/domain/logic/exercise_chart_calculator.dart';
 import 'package:voima/domain/logic/workout_formatters.dart';
 import 'package:voima/domain/models/exercise.dart';
 import 'package:voima/domain/models/exercise_session_history.dart';
@@ -36,7 +37,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
     super.initState();
     _sessionsFuture = context
         .read<ExerciseProvider>()
-        .getExerciseSessionHistory(widget.exerciseId, limit: 200);
+        .getExerciseSessionHistory(widget.exerciseId, limit: 10000);
   }
 
   Future<void> _deleteExercise(Exercise exercise) async {
@@ -205,10 +206,83 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
                   final allSessions = snapshot.data ?? const [];
                   final recentEight =
                       allSessions.take(_recentGridLimit).toList();
+                  final stats = ExerciseChartCalculator.computeStats(
+                    allSessions,
+                  );
+
+                  final primaryLabel = exercise.isCardio
+                      ? l10n.statTotalDistance
+                      : l10n.statMaxSet;
+                  final primaryValue = exercise.isCardio
+                      ? '${WorkoutFormatters.formatDistance(stats.totalDistanceKm)} km'
+                      : (stats.hasStrengthBest
+                          ? '${WorkoutFormatters.formatWeight(stats.maxWeightKg)} kg × ${stats.repsAtMaxWeight}'
+                          : '—');
+                  final secondaryLabel = exercise.isCardio
+                      ? l10n.statTotalEntries
+                      : l10n.statTotalSets;
+                  final secondaryValue = '${stats.totalSets}';
 
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: AppCard(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 10,
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    primaryLabel,
+                                    style: theme.textTheme.labelSmall?.copyWith(
+                                      color: theme.colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    primaryValue,
+                                    style:
+                                        theme.textTheme.titleMedium?.copyWith(
+                                      color: theme.colorScheme.primary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: AppCard(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 10,
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    secondaryLabel,
+                                    style: theme.textTheme.labelSmall?.copyWith(
+                                      color: theme.colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    secondaryValue,
+                                    style: theme.textTheme.titleMedium,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
                       ExerciseProgressChart(
                         sessionsNewestFirst: allSessions,
                         metricType: exercise.metricType,

@@ -7,8 +7,10 @@ import 'package:voima/data/transfer/workout_transfer_service.dart';
 import 'package:voima/domain/logic/voima_csv_codec.dart';
 import 'package:voima/domain/models/exercise.dart';
 import 'package:voima/domain/models/exercise_group.dart';
+import 'package:voima/domain/models/template_exercise.dart';
 import 'package:voima/domain/models/workout_session.dart';
 import 'package:voima/domain/models/workout_set.dart';
+import 'package:voima/domain/models/workout_template.dart';
 
 void main() {
   sqfliteFfiInit();
@@ -165,6 +167,105 @@ void main() {
       expect(summary2.sessionsImported, 0);
       expect(summary2.setsImported, 0);
       expect(summary2.rowsSkipped, 2);
+
+      await db1.close();
+      await db2.close();
+    });
+
+    test(
+        'exports programs to CSV, auto-detects on import into fresh DB, preserves circuits, and skips duplicates',
+        () async {
+      final db1 = await VoimaDatabase.openInMemory(databaseFactoryFfi);
+      final exRepo1 = SqliteExerciseRepository(db1);
+      final woRepo1 = SqliteWorkoutRepository(db1);
+      final transfer1 = WorkoutTransferService(
+        exerciseRepository: exRepo1,
+        workoutRepository: woRepo1,
+      );
+
+      final legs = await exRepo1.createGroup(
+        ExerciseGroup(name: 'Jalat', createdAt: DateTime.utc(2026, 12, 1)),
+      );
+      final cardio = await exRepo1.createGroup(
+        ExerciseGroup(name: 'Kardio', createdAt: DateTime.utc(2026, 12, 1)),
+      );
+      final squat = await exRepo1.createExercise(
+        Exercise(
+          name: 'Takakyykky',
+          groupIds: [legs.id!],
+          restSeconds: 150,
+          createdAt: DateTime.utc(2026, 12, 1),
+        ),
+      );
+      final rowing = await exRepo1.createExercise(
+        Exercise(
+          name: 'Soutulaite',
+          metricType: ExerciseMetricType.cardio,
+          groupIds: [cardio.id!],
+          createdAt: DateTime.utc(2026, 12, 1),
+        ),
+      );
+
+      await woRepo1.saveTemplate(
+        WorkoutTemplate(
+          name: 'Kuntopiiri A',
+          notes: '2 kierrosta soutua',
+          createdAt: DateTime.utc(2026, 12, 23),
+        ),
+        [
+          TemplateExercise(
+            templateId: 0,
+            exerciseId: rowing.id!,
+            sortOrder: 0,
+            targetSets: 1,
+          ),
+          TemplateExercise(
+            templateId: 0,
+            exerciseId: squat.id!,
+            sortOrder: 1,
+            targetSets: 3,
+            targetRepsMin: 8,
+            targetRepsMax: 12,
+          ),
+          TemplateExercise(
+            templateId: 0,
+            exerciseId: rowing.id!,
+            sortOrder: 2,
+            targetSets: 1,
+          ),
+        ],
+      );
+
+      final csv = await transfer1.exportProgramsToCsv();
+      expect(csv, isNotNull);
+      expect(VoimaCsvCodec.isProgramsCsv(csv!), isTrue);
+
+      final db2 = await VoimaDatabase.openInMemory(databaseFactoryFfi);
+      final exRepo2 = SqliteExerciseRepository(db2);
+      final woRepo2 = SqliteWorkoutRepository(db2);
+      final transfer2 = WorkoutTransferService(
+        exerciseRepository: exRepo2,
+        workoutRepository: woRepo2,
+      );
+
+      final result1 = await transfer2.importAutoCsv(csv);
+      expect(result1.isPrograms, isTrue);
+      expect(result1.programSummary!.programsImported, 1);
+      expect(result1.programSummary!.exercisesLinked, 3);
+      expect(result1.programSummary!.rowsSkipped, 0);
+
+      final templates = await woRepo2.getAllTemplates();
+      expect(templates.single.name, 'Kuntopiiri A');
+      final items = await woRepo2.getTemplateExercises(templates.single.id!);
+      expect(items.length, 3);
+      expect(items[0].exerciseId, items[2].exerciseId); // circuit repeat kept
+      expect(items[1].targetRepsMin, 8);
+      expect(items[1].targetRepsMax, 12);
+
+      // Re-importing the same CSV skips duplicate program name
+      final result2 = await transfer2.importAutoCsv(csv);
+      expect(result2.programSummary!.programsImported, 0);
+      expect(result2.programSummary!.rowsSkipped, 3);
 
       await db1.close();
       await db2.close();

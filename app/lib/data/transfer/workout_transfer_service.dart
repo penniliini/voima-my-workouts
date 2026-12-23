@@ -1,11 +1,13 @@
-// Handles exporting completed workouts to Voima CSV and importing CSV files
-// into SQLite with automatic group/exercise creation and duplicate session guard.
+// Handles exporting and importing both completed workouts and workout programs (templates)
+// in Excel-compatible Voima CSV format with automatic group/exercise creation and duplicate guards.
 
 import 'package:voima/domain/logic/voima_csv_codec.dart';
 import 'package:voima/domain/models/exercise.dart';
 import 'package:voima/domain/models/exercise_group.dart';
+import 'package:voima/domain/models/template_exercise.dart';
 import 'package:voima/domain/models/workout_session.dart';
 import 'package:voima/domain/models/workout_set.dart';
+import 'package:voima/domain/models/workout_template.dart';
 import 'package:voima/domain/repositories/exercise_repository.dart';
 import 'package:voima/domain/repositories/workout_repository.dart';
 
@@ -19,6 +21,30 @@ class ImportSummary {
   final int sessionsImported;
   final int setsImported;
   final int rowsSkipped;
+}
+
+class ProgramImportSummary {
+  const ProgramImportSummary({
+    required this.programsImported,
+    required this.exercisesLinked,
+    required this.rowsSkipped,
+  });
+
+  final int programsImported;
+  final int exercisesLinked;
+  final int rowsSkipped;
+}
+
+class CsvImportResult {
+  const CsvImportResult({
+    this.workoutSummary,
+    this.programSummary,
+  });
+
+  final ImportSummary? workoutSummary;
+  final ProgramImportSummary? programSummary;
+
+  bool get isPrograms => programSummary != null;
 }
 
 class WorkoutTransferService {
@@ -223,6 +249,185 @@ class WorkoutTransferService {
       setsImported: setsImported,
       rowsSkipped: skipped,
     );
+  }
+
+  /// Exports all saved workout templates (programs) into a Voima Programs CSV string.
+  /// Returns null if there are no templates yet.
+  Future<String?> exportProgramsToCsv() async {
+    final templates = await _workoutRepo.getAllTemplates();
+    if (templates.isEmpty) return null;
+
+    final groups = await _exerciseRepo.getAllGroups();
+    final groupNameById = {
+      for (final g in groups)
+        if (g.id != null) g.id!: g.name,
+    };
+
+    final exercises = await _exerciseRepo.getAllExercises();
+    final exerciseById = {
+      for (final e in exercises)
+        if (e.id != null) e.id!: e,
+    };
+
+    final rows = <VoimaProgramCsvRow>[];
+    for (final template in templates) {
+      final items = await _workoutRepo.getTemplateExercises(template.id!);
+      for (var i = 0; i < items.length; i++) {
+        final item = items[i];
+        final exercise = exerciseById[item.exerciseId];
+        final exerciseGroups = exercise != null
+            ? exercise.groupIds
+                .map((id) => groupNameById[id])
+                .whereType<String>()
+                .toList()
+            : const <String>[];
+
+        rows.add(
+          VoimaProgramCsvRow(
+            programName: template.name,
+            programNotes: template.notes,
+            exerciseOrder: i + 1,
+            exerciseName: exercise?.name ?? 'Exercise #${item.exerciseId}',
+            metricType: exercise?.metricType ?? ExerciseMetricType.strength,
+            groups: exerciseGroups,
+            targetSets: item.targetSets,
+            targetRepsMin: item.targetRepsMin,
+            targetRepsMax: item.targetRepsMax,
+            restSeconds: exercise?.restSeconds,
+            exerciseNotes: exercise?.notes ?? '',
+          ),
+        );
+      }
+    }
+
+    if (rows.isEmpty) return null;
+    return VoimaCsvCodec.encodePrograms(rows);
+  }
+
+  /// Imports workout templates from a Voima Programs CSV string into SQLite.
+  Future<ProgramImportSummary> importProgramsFromCsv(String csvContent) async {
+    final parsed = VoimaCsvCodec.decodePrograms(csvContent);
+    var skipped = parsed.skippedCount;
+    if (parsed.rows.isEmpty) {
+      return ProgramImportSummary(
+        programsImported: 0,
+        exercisesLinked: 0,
+        rowsSkipped: skipped,
+      );
+    }
+
+    final existingGroups = await _exerciseRepo.getAllGroups();
+    final groupByName = <String, ExerciseGroup>{
+      for (final g in existingGroups) g.name.trim().toLowerCase(): g,
+    };
+
+    final existingExercises = await _exerciseRepo.getAllExercises();
+    final exerciseByName = <String, Exercise>{
+      for (final e in existingExercises) e.name.trim().toLowerCase(): e,
+    };
+
+    final existingTemplates = await _workoutRepo.getAllTemplates();
+    final existingTemplateNames = existingTemplates
+        .map((t) => t.name.trim().toLowerCase())
+        .toSet();
+
+    final grouped = <String, List<VoimaProgramCsvRow>>{};
+    final displayNameByKey = <String, String>{};
+    final notesByKey = <String, String>{};
+
+    for (final row in parsed.rows) {
+      final key = row.programName.trim().toLowerCase();
+      if (existingTemplateNames.contains(key)) {
+        skipped++;
+        continue;
+      }
+      (grouped[key] ??= []).add(row);
+      displayNameByKey.putIfAbsent(key, () => row.programName.trim());
+      if (row.programNotes.isNotEmpty && !notesByKey.containsKey(key)) {
+        notesByKey[key] = row.programNotes;
+      }
+    }
+
+    final now = DateTime.now();
+    var programsImported = 0;
+    var exercisesLinked = 0;
+
+    for (final entry in grouped.entries) {
+      final key = entry.key;
+      final programRows = List<VoimaProgramCsvRow>.of(entry.value)
+        ..sort((a, b) => a.exerciseOrder.compareTo(b.exerciseOrder));
+
+      final templateItems = <TemplateExercise>[];
+      for (var i = 0; i < programRows.length; i++) {
+        final row = programRows[i];
+        final groupIds = <int>[];
+        for (final groupName in row.groups) {
+          final norm = groupName.trim().toLowerCase();
+          var group = groupByName[norm];
+          if (group == null) {
+            group = await _exerciseRepo.createGroup(
+              ExerciseGroup(name: groupName.trim(), createdAt: now),
+            );
+            groupByName[norm] = group;
+          }
+          groupIds.add(group.id!);
+        }
+
+        final exNorm = row.exerciseName.trim().toLowerCase();
+        var exercise = exerciseByName[exNorm];
+        if (exercise == null) {
+          exercise = await _exerciseRepo.createExercise(
+            Exercise(
+              name: row.exerciseName.trim(),
+              groupIds: groupIds,
+              metricType: row.metricType,
+              restSeconds: row.restSeconds,
+              notes: row.exerciseNotes,
+              createdAt: now,
+            ),
+          );
+          exerciseByName[exNorm] = exercise;
+        }
+
+        templateItems.add(
+          TemplateExercise(
+            templateId: 0,
+            exerciseId: exercise.id!,
+            sortOrder: i,
+            targetSets: row.targetSets,
+            targetRepsMin: row.targetRepsMin,
+            targetRepsMax: row.targetRepsMax,
+          ),
+        );
+        exercisesLinked++;
+      }
+
+      await _workoutRepo.saveTemplate(
+        WorkoutTemplate(
+          name: displayNameByKey[key]!,
+          notes: notesByKey[key] ?? '',
+          createdAt: now,
+        ),
+        templateItems,
+      );
+      programsImported++;
+    }
+
+    return ProgramImportSummary(
+      programsImported: programsImported,
+      exercisesLinked: exercisesLinked,
+      rowsSkipped: skipped,
+    );
+  }
+
+  /// Auto-detects whether [csvContent] contains Workout Programs or Workout History.
+  Future<CsvImportResult> importAutoCsv(String csvContent) async {
+    if (VoimaCsvCodec.isProgramsCsv(csvContent)) {
+      final summary = await importProgramsFromCsv(csvContent);
+      return CsvImportResult(programSummary: summary);
+    }
+    final summary = await importFromCsv(csvContent);
+    return CsvImportResult(workoutSummary: summary);
   }
 
   String _sessionKey(DateTime dt, String name) {

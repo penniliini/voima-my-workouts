@@ -457,11 +457,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get exportCsvEmpty => 'No completed workouts to export yet.';
 
   @override
-  String get importCsvTitle => 'Import workouts (CSV)';
+  String get importCsvTitle => 'Import CSV (workouts or programs)';
 
   @override
   String get importCsvSubtitle =>
-      'Import workout history from a Voima CSV file. Missing exercises and groups are created automatically.';
+      'Auto-detects workout history or workout programs. Missing exercises and groups are created automatically.';
 
   @override
   String importSuccessSummary(int sessions, int sets, int skipped) {
@@ -530,4 +530,82 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chartLegendDistance => 'km';
+
+  @override
+  String get timerTitle => 'Countdown timer';
+
+  @override
+  String get timerQuickPresets => 'Quick presets';
+
+  @override
+  String get timerCustomLabel => 'Custom duration';
+
+  @override
+  String get timerStart => 'Start';
+
+  @override
+  String get timerPause => 'Pause';
+
+  @override
+  String get timerResume => 'Resume';
+
+  @override
+  String get timerStop => 'Stop';
+
+  @override
+  String get timerRestart => 'Restart';
+
+  @override
+  String get timerDoneMessage => 'Time\'s up!';
+
+  @override
+  String get statMaxSet => 'Best set';
+
+  @override
+  String get statTotalSets => 'Total sets';
+
+  @override
+  String get statTotalDistance => 'Total distance';
+
+  @override
+  String get statTotalEntries => 'Total logs';
+
+  @override
+  String get renameWorkoutTitle => 'Rename workout';
+
+  @override
+  String get workoutNameLabel => 'Workout name';
+
+  @override
+  String get workoutNameRequired => 'Workout name cannot be empty.';
+
+  @override
+  String get exportProgramsCsvTitle => 'Export programs (CSV)';
+
+  @override
+  String get exportProgramsCsvSubtitle =>
+      'Share or back up all saved workout templates with exercises and groups.';
+
+  @override
+  String get exportProgramsEmpty => 'No saved workout programs to export yet.';
+
+  @override
+  String importProgramsSuccessSummary(
+    int programs,
+    int exercises,
+    int skipped,
+  ) {
+    return 'Imported $programs programs and $exercises exercises ($skipped skipped).';
+  }
+
+  @override
+  String get saveAsProgramTooltip => 'Save as workout program';
+
+  @override
+  String get saveAsProgramTitle => 'Save as program';
+
+  @override
+  String savedAsProgramMessage(String name) {
+    return 'Saved \"$name\" to Templates.';
+  }
 }

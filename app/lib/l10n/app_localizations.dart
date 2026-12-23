@@ -881,13 +881,13 @@ abstract class AppLocalizations {
   /// No description provided for @importCsvTitle.
   ///
   /// In en, this message translates to:
-  /// **'Import workouts (CSV)'**
+  /// **'Import CSV (workouts or programs)'**
   String get importCsvTitle;
 
   /// No description provided for @importCsvSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Import workout history from a Voima CSV file. Missing exercises and groups are created automatically.'**
+  /// **'Auto-detects workout history or workout programs. Missing exercises and groups are created automatically.'**
   String get importCsvSubtitle;
 
   /// No description provided for @importSuccessSummary.
@@ -1015,6 +1015,144 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'km'**
   String get chartLegendDistance;
+
+  /// No description provided for @timerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Countdown timer'**
+  String get timerTitle;
+
+  /// No description provided for @timerQuickPresets.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick presets'**
+  String get timerQuickPresets;
+
+  /// No description provided for @timerCustomLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom duration'**
+  String get timerCustomLabel;
+
+  /// No description provided for @timerStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get timerStart;
+
+  /// No description provided for @timerPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get timerPause;
+
+  /// No description provided for @timerResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume'**
+  String get timerResume;
+
+  /// No description provided for @timerStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get timerStop;
+
+  /// No description provided for @timerRestart.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart'**
+  String get timerRestart;
+
+  /// No description provided for @timerDoneMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Time\'s up!'**
+  String get timerDoneMessage;
+
+  /// No description provided for @statMaxSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Best set'**
+  String get statMaxSet;
+
+  /// No description provided for @statTotalSets.
+  ///
+  /// In en, this message translates to:
+  /// **'Total sets'**
+  String get statTotalSets;
+
+  /// No description provided for @statTotalDistance.
+  ///
+  /// In en, this message translates to:
+  /// **'Total distance'**
+  String get statTotalDistance;
+
+  /// No description provided for @statTotalEntries.
+  ///
+  /// In en, this message translates to:
+  /// **'Total logs'**
+  String get statTotalEntries;
+
+  /// No description provided for @renameWorkoutTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename workout'**
+  String get renameWorkoutTitle;
+
+  /// No description provided for @workoutNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Workout name'**
+  String get workoutNameLabel;
+
+  /// No description provided for @workoutNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Workout name cannot be empty.'**
+  String get workoutNameRequired;
+
+  /// No description provided for @exportProgramsCsvTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Export programs (CSV)'**
+  String get exportProgramsCsvTitle;
+
+  /// No description provided for @exportProgramsCsvSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Share or back up all saved workout templates with exercises and groups.'**
+  String get exportProgramsCsvSubtitle;
+
+  /// No description provided for @exportProgramsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No saved workout programs to export yet.'**
+  String get exportProgramsEmpty;
+
+  /// No description provided for @importProgramsSuccessSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported {programs} programs and {exercises} exercises ({skipped} skipped).'**
+  String importProgramsSuccessSummary(int programs, int exercises, int skipped);
+
+  /// No description provided for @saveAsProgramTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as workout program'**
+  String get saveAsProgramTooltip;
+
+  /// No description provided for @saveAsProgramTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as program'**
+  String get saveAsProgramTitle;
+
+  /// No description provided for @savedAsProgramMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved \"{name}\" to Templates.'**
+  String savedAsProgramMessage(String name);
 }
 
 class _AppLocalizationsDelegate

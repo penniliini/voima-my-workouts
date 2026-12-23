@@ -45,8 +45,63 @@ class ExerciseChartSeries {
   bool get isCardio => metricType == ExerciseMetricType.cardio;
 }
 
+/// All-time summary statistics for a single exercise across completed sessions.
+class ExerciseLifetimeStats {
+  const ExerciseLifetimeStats({
+    required this.totalSets,
+    required this.maxWeightKg,
+    required this.repsAtMaxWeight,
+    required this.totalDistanceKm,
+    required this.totalDurationSeconds,
+  });
+
+  final int totalSets;
+  final double maxWeightKg;
+  final int repsAtMaxWeight;
+  final double totalDistanceKm;
+  final int totalDurationSeconds;
+
+  bool get hasStrengthBest => totalSets > 0 && repsAtMaxWeight > 0;
+}
+
 class ExerciseChartCalculator {
   ExerciseChartCalculator._();
+
+  /// Computes all-time summary statistics across all completed [sessions].
+  static ExerciseLifetimeStats computeStats(
+    List<ExerciseSessionHistory> sessions,
+  ) {
+    var totalSets = 0;
+    var maxWeight = 0.0;
+    var repsAtMax = 0;
+    var totalDistance = 0.0;
+    var totalDuration = 0;
+
+    for (final session in sessions) {
+      for (final s in session.sets) {
+        totalSets++;
+        totalDistance += s.distanceKm ?? 0.0;
+        totalDuration += s.durationSeconds ?? 0;
+
+        if (s.reps > 0) {
+          if (s.weightKg > maxWeight) {
+            maxWeight = s.weightKg;
+            repsAtMax = s.reps;
+          } else if (s.weightKg == maxWeight && s.reps > repsAtMax) {
+            repsAtMax = s.reps;
+          }
+        }
+      }
+    }
+
+    return ExerciseLifetimeStats(
+      totalSets: totalSets,
+      maxWeightKg: maxWeight,
+      repsAtMaxWeight: repsAtMax,
+      totalDistanceKm: totalDistance,
+      totalDurationSeconds: totalDuration,
+    );
+  }
 
   /// Builds a chronological (left-to-right) chart series from newest-first [sessions].
   /// Defaults to the last 10 sessions for clean mobile readability.

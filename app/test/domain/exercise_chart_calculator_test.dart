@@ -143,6 +143,41 @@ void main() {
       expect(series.points[0].distanceKm, 4.0);
       expect(series.points[1].durationMinutes, 25.0);
       expect(series.points[1].distanceKm, 5.0);
+
+      final cardioStats = ExerciseChartCalculator.computeStats(sessions);
+      expect(cardioStats.totalSets, 3);
+      expect(cardioStats.totalDistanceKm, 9.0);
+      expect(cardioStats.totalDurationSeconds, 2700);
+    });
+
+    test('computes lifetime best set and total sets for strength exercises',
+        () {
+      final d1 = DateTime(2026, 12, 10);
+      final d2 = DateTime(2026, 12, 20);
+      final sessions = [
+        ExerciseSessionHistory(
+          sessionId: 2,
+          sessionDate: d2,
+          sets: [
+            makeSet(2, 10, 50.0, d2),
+            makeSet(2, 6, 70.0, d2),
+            makeSet(2, 8, 70.0, d2),
+          ],
+        ),
+        ExerciseSessionHistory(
+          sessionId: 1,
+          sessionDate: d1,
+          sets: [
+            makeSet(1, 12, 60.0, d1),
+          ],
+        ),
+      ];
+
+      final stats = ExerciseChartCalculator.computeStats(sessions);
+      expect(stats.totalSets, 4);
+      expect(stats.maxWeightKg, 70.0);
+      expect(stats.repsAtMaxWeight, 8);
+      expect(stats.hasStrengthBest, isTrue);
     });
   });
 }

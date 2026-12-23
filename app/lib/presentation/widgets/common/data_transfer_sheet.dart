@@ -67,6 +67,41 @@ class _DataTransferSheetState extends State<DataTransferSheet> {
     }
   }
 
+  Future<void> _exportProgramsCsv() async {
+    final l10n = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    final transfer = context.read<WorkoutTransferService>();
+
+    setState(() => _isBusy = true);
+    try {
+      final csvContent = await transfer.exportProgramsToCsv();
+      if (csvContent == null) {
+        if (mounted) Navigator.of(context).pop();
+        messenger.showSnackBar(
+          SnackBar(content: Text(l10n.exportProgramsEmpty)),
+        );
+        return;
+      }
+
+      final tempDir = await getTemporaryDirectory();
+      final now = DateTime.now();
+      final stamp =
+          '${now.year}${now.month.toString().padLeft(2, '0')}${now.day.toString().padLeft(2, '0')}';
+      final file = File(p.join(tempDir.path, 'voima_programs_$stamp.csv'));
+      await file.writeAsString(csvContent, encoding: utf8);
+
+      if (mounted) Navigator.of(context).pop();
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(file.path, mimeType: 'text/csv')],
+          subject: 'Voima Programs ($stamp)',
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _isBusy = false);
+    }
+  }
+
   Future<void> _importCsv() async {
     final l10n = AppLocalizations.of(context)!;
     final messenger = ScaffoldMessenger.of(context);
@@ -87,22 +122,23 @@ class _DataTransferSheetState extends State<DataTransferSheet> {
       if (filePath == null) return;
       final content = await File(filePath).readAsString(encoding: utf8);
 
-      final summary = await transfer.importFromCsv(content);
+      final result = await transfer.importAutoCsv(content);
       await workoutProvider.loadAll();
       await exerciseProvider.loadAll();
 
       if (mounted) Navigator.of(context).pop();
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            l10n.importSuccessSummary(
-              summary.sessionsImported,
-              summary.setsImported,
-              summary.rowsSkipped,
-            ),
-          ),
-        ),
-      );
+      final message = result.isPrograms
+          ? l10n.importProgramsSuccessSummary(
+              result.programSummary!.programsImported,
+              result.programSummary!.exercisesLinked,
+              result.programSummary!.rowsSkipped,
+            )
+          : l10n.importSuccessSummary(
+              result.workoutSummary!.sessionsImported,
+              result.workoutSummary!.setsImported,
+              result.workoutSummary!.rowsSkipped,
+            );
+      messenger.showSnackBar(SnackBar(content: Text(message)));
     } catch (_) {
       if (mounted) Navigator.of(context).pop();
       messenger.showSnackBar(
@@ -139,6 +175,17 @@ class _DataTransferSheetState extends State<DataTransferSheet> {
                 leading: const Icon(Icons.upload_file_outlined),
                 title: Text(l10n.exportCsvTitle),
                 subtitle: Text(l10n.exportCsvSubtitle),
+                trailing: const Icon(Icons.chevron_right),
+              ),
+            ),
+            const SizedBox(height: 10),
+            AppCard(
+              padding: EdgeInsets.zero,
+              onTap: _exportProgramsCsv,
+              child: ListTile(
+                leading: const Icon(Icons.list_alt_outlined),
+                title: Text(l10n.exportProgramsCsvTitle),
+                subtitle: Text(l10n.exportProgramsCsvSubtitle),
                 trailing: const Icon(Icons.chevron_right),
               ),
             ),
